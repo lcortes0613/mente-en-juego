@@ -1,27 +1,47 @@
 # Mente en Juego
 
-Sitio educativo estático bilingüe (español e inglés), creado con HTML, CSS y JavaScript sin dependencias de producción.
+[**Abrir la aplicación**](https://lcortes0613.github.io/mente-en-juego/) · Español / English · Pre-K a grado 12
 
-## Archivos
-- `index.html`: página y diálogos accesibles.
-- `styles.css`: diseño responsive, modo enfoque y reducción de movimiento.
-- `app.js`: juegos, pistas, voz opcional, pausa y progreso local.
-- `favicon.svg`: icono original.
+Elige idioma y grado para practicar matemáticas, palabras, lógica o ciencias. Cada ronda tiene cinco retos. Si fallas, puedes usar una pista e intentarlo de nuevo. También puedes explorar el cuerpo humano, practicar idiomas y experimentar con código en Coding City.
 
-Abre `index.html` en un navegador o sirve la carpeta con un servidor estático. Para GitHub Pages: rama `main`, carpeta raíz `/`.
+Las actividades complementan el aprendizaje. No constituyen un currículo completo ni una evaluación certificada.
 
-## Alcance
-Cuatro juegos, selector de Pre-K a grado 12 y cinco preguntas por ronda. Se puede practicar cualquier grado. Es una primera colección, no un currículo completo para todas las edades. No es tratamiento para TDAH ni garantiza mejoras clínicas.
+## Probar en tu computadora
 
-No hay cuentas, formularios, anuncios ni analítica. Se guarda progreso y preferencias en localStorage. La lectura depende del soporte del navegador y de las voces instaladas; algunas voces pueden procesarse en línea. El alojamiento puede registrar solicitudes HTTP según las políticas de GitHub.
+Desde la raíz del repositorio, con Python 3 instalado, ejecuta:
 
-## Controles
-Compatible con teclado: Tab, Enter y Escape para cerrar diálogos. Una respuesta incorrecta da una pista y permite volver a intentar. El modo enfoque oculta decoración y contenido secundario. El temporizador es opcional y solo aparece durante la pausa.
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-## Actualización: idiomas, grados y ciencias
-- Selector Español / English: interfaz, preguntas, pistas y voz por idioma. La elección se conserva localmente.
-- Selector Pre-K, Kindergarten y grados 1–12. El progreso previo se mantiene.
-- Ciencias como cuarto juego: sentidos, plantas, Tierra, materia, biología, química y física.
-- `i18n.js`: traducciones de interfaz; `content.js`: contenido bilingüe y generación de preguntas.
-- Matemáticas y lógica avanzan por grado. Lenguaje y ciencias usan siete bandas: Pre-K, K, 1–2, 3–5, 6–8, 9–10 y 11–12. Cada banda incluye cinco retos de lenguaje y cinco de ciencias por idioma. No es alineación certificada con estándares ni un currículo completo. El grado 12 introduce derivadas; los cursos reales varían según escuela.
-- Verificación: `node tests/content.cjs`. Comprueba 560 combinaciones de pregunta, idioma, grado y materia, opciones únicas y respuestas matemáticas.
+En Windows también puedes usar `py -m http.server 8000 --bind 127.0.0.1`. Abre [localhost:8000](http://localhost:8000/). No hace falta compilar la aplicación.
+
+## Guía del código
+
+| Área | Archivos en orden de carga | Función |
+| --- | --- | --- |
+| Interfaz | `index.html`, `styles.css` | Página, estilos, perfiles, actividades creativas y navegación |
+| Juegos básicos | `i18n.js`, `content.js`, `app.js` | Traducciones, preguntas, pistas, rondas y progreso |
+| Programación | `coding-city-41.js` | Academia de programación |
+| Mundos | `subject-worlds-42.js`, `subject-arcade-43.js`, `game-center-44.js` | Talleres, arcade y menú de juegos |
+| Programación | `coding-studio-45.js` | Estudio con acceso a la academia |
+| Otras actividades | `language-adventures-45.js`, `health-atlas-45.js`, `assessment-center-45.js` | Historias, anatomía y cuestionarios |
+
+Los números identifican módulos activos. Mantén el orden de los scripts en `index.html`. El arcade y el centro de juegos amplían `openSubjectWorld42`. El estudio amplía `openCodingCity` y conserva el acceso a las lecciones de la academia.
+
+## Progreso y privacidad
+
+El navegador guarda datos en `localStorage`, entre ellos el idioma (`mente-language`), los perfiles (`mente-profiles-v3`) y las rondas básicas (`mente-en-juego-v1`). Cada módulo también puede guardar avances por separado. No cambies estas claves sin migrar los datos. Borrar los datos del sitio puede eliminar el progreso. El servidor local y GitHub Pages usan almacenamientos separados.
+
+Las lecciones de Python pueden descargar Pyodide 0.27.7 desde jsDelivr en un Web Worker. La lectura en voz alta depende del navegador y algunas voces usan servicios en línea. GitHub Pages y el proveedor de la descarga pueden registrar solicitudes.
+
+## Verificación
+
+Con Node.js instalado, ejecuta `node tests/content.cjs` desde la raíz. Comprueba 560 combinaciones de idioma, grado, materia y reto, además de las respuestas matemáticas. Para revisar la sintaxis de un módulo usa, por ejemplo, `node --check assessment-center-45.js`.
+
+Antes de publicar cambios:
+
+- Cambia el idioma y el grado. Completa una ronda y recarga para comprobar el progreso.
+- Abre el Centro de evaluación, inicia un cuestionario y prueba Escape.
+- Comprueba el acceso al arcade, al taller y a la academia desde el estudio.
+- Repite las pruebas en pantalla estrecha y de escritorio.
