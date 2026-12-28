@@ -1,0 +1,12 @@
+# Archivos locales del sistema
+.DS_Store
+Thumbs.db
+
+# Configuración privada local
+.env
+.env.*
+!.env.example
+
+# Dependencias y registros locales
+node_modules/
+*.log
