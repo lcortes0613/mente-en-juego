@@ -16,18 +16,26 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 En Windows también puedes usar `py -m http.server 8000 --bind 127.0.0.1`. Abre [localhost:8000](http://localhost:8000/). No hace falta compilar la aplicación.
 
+## Navegación
+
+Inicio ofrece cuatro accesos rápidos y la palabra del día. Categorías reúne doce destinos. Las pestañas Materias, Juegos y Mi espacio llevan directamente a los retos, los mundos y el perfil. En Mi espacio puedes crear o cambiar de jugador, consultar el progreso y abrir el portafolio.
+
+Cada carpeta de categoría contiene su propio `index.html` con rutas relativas. Para añadir una página, registra su título y descripción en ambos idiomas en `layout.js`, crea su carpeta y carga únicamente los módulos que necesite. Para probar el progreso entre páginas, usa un mismo servidor y navegador.
+
 ## Guía del código
 
 | Área | Archivos en orden de carga | Función |
 | --- | --- | --- |
-| Interfaz | `index.html`, `styles.css` | Página, estilos, perfiles, actividades creativas y navegación |
+| Interfaz | `layout.js`, `navigation.js`, `styles.css`, `sections.css`, `navigation.css` | Controles comunes, enlaces, estilos y directorio |
+| Jugadores | `players.js`, `learning.js` | Perfil activo, palabra del día, registro de respuestas, cuaderno y progreso |
+| Actividades | `arcade.js`, `worlds.js`, `creative.js` | Aventuras, mapa y talleres |
 | Juegos básicos | `i18n.js`, `content.js`, `app.js` | Traducciones, preguntas, pistas, rondas y progreso |
 | Programación | `coding-city-41.js` | Academia de programación |
 | Mundos | `subject-worlds-42.js`, `subject-arcade-43.js`, `game-center-44.js` | Talleres, arcade y menú de juegos |
 | Programación | `coding-studio-45.js` | Estudio con acceso a la academia |
 | Otras actividades | `language-adventures-45.js`, `health-atlas-45.js`, `assessment-center-45.js` | Historias, anatomía y cuestionarios |
 
-Los números identifican módulos activos. Mantén el orden de los scripts en `index.html`. El arcade y el centro de juegos amplían `openSubjectWorld42`. El estudio amplía `openCodingCity` y conserva el acceso a las lecciones de la academia.
+Los números identifican módulos activos. Mantén el orden de los scripts en cada `index.html`. El arcade y el centro de juegos amplían `openSubjectWorld42`. El estudio amplía `openCodingCity` y conserva el acceso a las lecciones de la academia.
 
 ## Progreso y privacidad
 
