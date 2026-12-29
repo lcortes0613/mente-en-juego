@@ -1,7 +1,7 @@
-// The selected school grade determines presentation only.
-function applyGrade(grade) {
-  document.documentElement.dataset.ageBand =
-    grade <= 2 ? "pk-2" : grade <= 5 ? "g3-5" : grade <= 8 ? "g6-8" : "g9-12";
+// A display preference only. Never infer age from a learning track.
+const ageRanges = ['7-8','9-10','11-12','13-14'];
+function applyAge(range) {
+  document.documentElement.dataset.ageBand = ageRanges.includes(range) ? range : 'auto';
 }
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 function updateMotion() {
@@ -115,7 +115,8 @@ document.body.insertAdjacentHTML(
 <div class="prefs"><select id="language" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option></select><button id="focus" class="soft" aria-pressed="false"></button></div>
 </div></header>
 <main id="main">
-<div class="playerbar"><a id="player-name" href="${linkTo("perfil")}"></a><label><span>Tu grado</span><select id="grade"><option value="-1">Pre-K</option><option value="0">Kindergarten</option><option value="1">Grado 1</option><option value="2">Grado 2</option><option value="3">Grado 3</option><option value="4">Grado 4</option><option value="5">Grado 5</option><option value="6">Grado 6</option><option value="7">Grado 7</option><option value="8">Grado 8</option><option value="9">Grado 9</option><option value="10">Grado 10</option><option value="11">Grado 11</option><option value="12">Grado 12</option></select></label>
+<div class="playerbar"><a id="player-name" href="${linkTo("perfil")}"></a><label><span>Edad</span><select id="age-range" aria-label="Edad para el diseño">
+<option value="">Sin elegir</option><option value="7-8">7–8</option><option value="9-10">9–10</option><option value="11-12">11–12</option><option value="13-14">13–14</option></select></label>
 <a class="score" href="${linkTo("perfil")}">⭐ <b id="stars">0</b> <span>estrellas</span>　🏁 <b id="rounds">0</b> <span>aventuras</span></a>
 </div><span id="save-status" role="status"></span>
 <div id="intro"></div><div id="directory"></div>
@@ -138,4 +139,4 @@ if (page === "materias")
 if (page === "familias")
   document.getElementById("activities").innerHTML =
     `<section id="familias" class="families"><div><p class="eyebrow">ESPACIO PARA CADA MENTE</p><h2>Menos presión.<br> Más descubrimientos.</h2></div><div><h3>Una cosa a la vez</h3><p>Retos cortos, instrucciones claras y un modo enfoque que reduce las distracciones.</p></div><div><h3>A su propio ritmo</h3><p>Sin vidas que perder ni cronómetros obligatorios. Hay pistas, lectura en voz alta y pausas cuando hagan falta.</p></div></section>
-<details class="about"><summary>Para familias: niveles, accesibilidad y privacidad</summary><p>Práctica de Pre-K a grado 12: matemáticas, lenguaje, lógica y ciencias. Matemáticas y lógica progresan por grado; lenguaje y ciencias comparten algunos retos entre grados cercanos. Es una colección inicial, no un currículo completo ni una evaluación de nivel. Los más pequeños pueden jugar acompañados y escuchar las preguntas.</p><p>Las opciones de enfoque pueden resultar útiles para distintas necesidades de atención, incluido el TDAH (ADHD); no son un tratamiento ni garantizan resultados. No pedimos nombres, edades ni cuentas. Solo guardamos estrellas, rondas y preferencias en este navegador. No usamos analítica ni anuncios. La lectura usa las voces disponibles en el dispositivo; según el navegador, la voz puede procesarse en línea.</p><button id="reset" class="soft">Borrar mi progreso</button></details>`;
+<details class="about"><summary>Para familias: niveles, accesibilidad y privacidad</summary><p>De 7 a 14 años. La edad solo cambia el diseño. En Materias puedes elegir una dificultad diferente para cada actividad y cambiarla cuando quieras. Los retos sirven para practicar y no sustituyen una evaluación escolar.</p><p>Las opciones de enfoque pueden resultar útiles para distintas necesidades de atención, incluido el TDAH (ADHD); no son un tratamiento ni garantizan resultados. El rango de edad es opcional. Este navegador guarda perfiles locales, preferencias y progreso. No hace falta una cuenta. No usamos analítica ni anuncios. La lectura usa las voces disponibles en el dispositivo; según el navegador, la voz puede procesarse en línea.</p><button id="reset" class="soft">Borrar mi progreso</button></details>`;

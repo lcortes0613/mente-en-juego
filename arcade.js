@@ -231,7 +231,7 @@ document.addEventListener("DOMContentLoaded", () => {
     board.style.gridTemplateColumns = "1fr";
     const item = makeQuestion(
       mode === "lab" ? "science" : "math",
-      saved.grade,
+      subjectTrack(mode === "lab" ? "science" : "math"),
       level,
     );
     readText =
@@ -287,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   function memory() {
-    const g = saved.grade;
+    const g = subjectTrack("logic");
     const symbols =
       g <= 2
         ? ["🐶", "🐱", "🐸", "🦋", "🍎", "⭐"]
@@ -347,9 +347,9 @@ document.addEventListener("DOMContentLoaded", () => {
       y = 0,
       queue = [],
       running = false;
-    const size = saved.grade <= 2 ? 3 : 4;
+    const size = subjectTrack("logic") <= 2 ? 3 : 4;
     const goal = size - 1;
-    const blocked = saved.grade >= 3 ? new Set(["1,1", "2,1"]) : new Set();
+    const blocked = subjectTrack("logic") >= 3 ? new Set(["1,1", "2,1"]) : new Set();
     readText = tr(
       "Ordena los comandos y pulsa ejecutar para llegar a la estrella.",
       "Queue commands and press run to reach the star.",
@@ -432,7 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
         complete();
       } else status.textContent = tr("Todavía no llegaste.", "Not there yet.");
     });
-    if (saved.grade >= 5)
+    if (subjectTrack("logic") >= 5)
       button(controls, tr("Crear web", "Build a website"), () => {
         board.replaceChildren();
         controls.replaceChildren();

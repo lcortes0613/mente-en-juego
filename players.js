@@ -188,10 +188,13 @@ document.addEventListener("DOMContentLoaded", () => {
           ? d.grade
           : 0,
       focus: d.focus === true,
+      ageRange: ageRanges.includes(d.ageRange) ? d.ageRange : '',
+      tracks: Object.fromEntries(['words','science','logic'].map(id=>[id,trackFor(d,id)])),
       ...(d.mathPath ? { mathPath: d.mathPath } : {}),
     };
-    D("grade").value = String(saved.grade);
-    applyGrade(saved.grade);
+    D("age-range").value = saved.ageRange;
+    applyAge(saved.ageRange);
+    renderTracks();
     renderMathMap(true);
     focusMode();
     updateStats();
@@ -271,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
           id,
           name,
           avatar: avatar.value,
-          data: { stars: 0, rounds: 0, grade: 0, focus: false },
+          data: { stars: 0, rounds: 0, grade: 1, focus: false },
         });
         store.active = id;
         loadPlayer();
@@ -462,7 +465,7 @@ document.addEventListener("DOMContentLoaded", () => {
       day = Math.floor(
         Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000,
       ),
-      g = saved.grade,
+      g = subjectTrack("words"),
       bank = words[g <= 0 ? 0 : g <= 2 ? 1 : g <= 5 ? 2 : g <= 8 ? 3 : 4],
       w = bank[(((day + g) % bank.length) + bank.length) % bank.length],
       i = language === "en" ? 3 : 0;
@@ -534,7 +537,7 @@ document.addEventListener("DOMContentLoaded", () => {
     dlg.append(track, question, choices, status);
     function render() {
       locked = false;
-      const item = makeQuestion(subject, saved.grade, round);
+      const item = makeQuestion(subject, subjectTrack(subject), round);
       question.textContent = item.text;
       choices.replaceChildren();
       status.textContent = t("Vuelta ", "Lap ") + (round + 1) + "/5";
@@ -585,10 +588,6 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
     if (!dlg.open) dlg.showModal();
   }
-  D("grade").addEventListener("change", () => {
-    applyGrade(saved.grade);
-    renderDaily();
-  });
   D("language").addEventListener("change", () => {
     renderProfiles();
     renderDaily();

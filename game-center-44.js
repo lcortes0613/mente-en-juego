@@ -3,7 +3,7 @@
 'use strict';
 const KEY='mente-game-center-44';
 const T=(es,en)=>document.getElementById('language')?.value==='es'?es:en;
-const G=()=>{try{return Math.max(-1,Math.min(12,Number(saved.grade)||0))}catch{return 0}};
+const G=()=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(sub))||0))}catch{return 0}};
 const P=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}};
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const A=n=>Array.from({length:n},(_,i)=>i);

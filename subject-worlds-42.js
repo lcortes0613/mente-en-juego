@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const KEY='mente-worlds-42', lang=()=>document.getElementById('language')?.value==='es', T=(a,b)=>lang()?a:b;
-const grade=()=>{try{return Math.max(-1,Math.min(12,Number(saved.grade)))}catch{return 0}};
+const grade=()=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(subject))))}catch{return 0}};
 const profile=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
 let db=load(),d,subject,main,feedback,go,progress,scope,solved=false,round=0;

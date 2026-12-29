@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const shuffle = list => {const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const q = (text,answer,others,hint) => ({text,answer:String(answer),choices:shuffle([String(answer),...others.map(String)]),hint});
 const names={math:'Números en órbita',words:'El jardín de las letras',logic:'Detectives de patrones',science:'Laboratorio de curiosidades'};
-let saved={stars:0,rounds:0,focus:false,grade:0};
+let saved={stars:0,rounds:0,focus:false,grade:1};
 try{const raw=JSON.parse(localStorage.getItem('mente-en-juego-v1')||'null');if(raw&&typeof raw==='object'){for(const key of ['stars','rounds'])if(Number.isSafeInteger(raw[key])&&raw[key]>=0)saved[key]=raw[key];saved.focus=raw.focus===true;if(Number.isInteger(raw.grade)&&raw.grade>=-1&&raw.grade<=12)saved.grade=raw.grade;}}catch{}
 // players.js installs the active profile writer on DOMContentLoaded.
 function persist(){updateStats();return false;}
@@ -16,7 +16,12 @@ function focusMode(){
   toggle.title=toggle.textContent;
 }
 $('focus').onclick=()=>{saved.focus=!saved.focus;focusMode();persist();};
-$('grade').value=String(saved.grade);$('grade').onchange=()=>{saved.grade=Number($('grade').value);persist();};
+function subjectTrack(subject) { return trackFor(saved,subject); }
+$('age-range').onchange=event=>{
+  saved.ageRange=event.target.value;
+  applyAge(saved.ageRange);
+  persist();
+};
 updateStats();focusMode();
 let game='math',questions=[],step=0,locked=false,roundStars=0;
 function stopVoice(){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
@@ -74,8 +79,129 @@ function renderMathMap(reset=false) {
     map.append(label);
   }
 }
-$('grade').addEventListener('change',()=>renderMathMap(true));
-$('language').addEventListener('change',()=>renderMathMap());
+// A low-stakes sample. Keep answers in memory, outside game scores and profiles.
+function suggestTrack(subject, select) {
+  const dialog=document.createElement('dialog');
+  dialog.id='placement';
+  dialog.setAttribute('aria-labelledby','placement-title');
+  const heading=document.createElement('h2');
+  heading.id='placement-title';
+  heading.textContent=T(names[subject]);
+  const prompt=document.createElement('p');
+  prompt.tabIndex=-1;
+  const count=document.createElement('strong');
+  const actions=document.createElement('div');
+  actions.className='answers';
+  function control(text,fn,style='soft'){
+    const button=document.createElement('button');
+    button.className=style;
+    button.textContent=text;
+    button.onclick=fn;
+    return button;
+  }
+  const close=control(L('Salir sin cambios','Exit without changes'),()=>dialog.close());
+  const listen=control(L('Escuchar','Listen'),()=>{
+    stopVoice();
+    const speech=new SpeechSynthesisUtterance(prompt.textContent+'. '+Array.from(actions.children,b=>b.textContent).join(', '));
+    speech.lang=L('es-US','en-US');
+    window.speechSynthesis.speak(speech);
+  },'text-button');
+  listen.hidden=!('speechSynthesis' in window);
+  dialog.append(heading,count,prompt,listen,actions,close);
+  dialog.onclose=()=>{stopVoice();dialog.remove();};
+  document.body.append(dialog);
+  const samples=[1,3,6,9];
+  let index=0;
+  const results=[];
+  function draw(){
+    stopVoice();
+    actions.replaceChildren();
+    if(index===samples.length){
+      const tier=placementTier(results);
+      const option=Array.from(select.options).find(o=>difficultyIndex(Number(o.value))===tier &&
+        (subject!=='math'||Number(o.value)===samples[tier]));
+      count.textContent=L('Punto de partida sugerido','Suggested starting point');
+      prompt.textContent=option.textContent+'. '+L('Puedes cambiarlo cuando quieras.','You can change it anytime.');
+      listen.hidden=true;
+      actions.append(control(L('Usar sugerencia','Use suggestion'),()=>{
+        select.value=option.value;
+        select.dispatchEvent(new Event('change'));
+        dialog.close();
+        select.focus();
+      },'primary'));
+    } else {
+      const item=makeQuestion(subject,samples[index],Math.floor(Math.random()*5));
+      count.textContent=L('Prueba opcional · ','Optional check · ')+(index+1)+'/4';
+      prompt.textContent=item.text;
+      for(const choice of item.choices){
+        actions.append(control(choice,()=>{
+          results.push(choice===item.answer);
+          index++;
+          draw();
+        }));
+      }
+    }
+    prompt.focus();
+  }
+  dialog.showModal();
+  draw();
+}
+
+function renderTracks() {
+  for(const button of document.querySelectorAll('[data-game]')) {
+    const subject=button.dataset.game;
+    let label=$(subject+'-track-label');
+    if(!label){
+      label=document.createElement('label');
+      label.id=subject+'-track-label';
+      label.className='track-picker';
+      button.closest('.card-body').querySelector('#math-map, .card-bottom').before(label);
+    }
+    const select=document.createElement('select');
+    select.id=subject+'-track';
+    select.setAttribute('aria-label', L('Dificultad de ','Difficulty for ')+T(names[subject]));
+    const current=subjectTrack(subject);
+    const ids=subject==='math'?Array.from({length:14},(_,i)=>i-1)
+      :subject==='logic'?[0,1,2,3,4,5,6,7,8,9,11]:[-1,0,1,3,6,9,11];
+    function groupKey(id) {
+      if(subject==='math')return id;
+      if(subject==='logic')return id<=0?0:id>=11?11:id>=9?9:id;
+      return bandForGrade(id);
+    }
+    for(let tier=0;tier<4;tier++){
+      const group=document.createElement('optgroup');
+      group.label=L(...difficultyNames[tier]);
+      const paths=ids.filter(id=>difficultyIndex(id)===tier);
+      paths.forEach((id,i)=>{
+        const title=subject==='math'?L(...mathTopics[id+1]):group.label+(paths.length>1?' '+(i+1):'');
+        const selected=groupKey(current)===groupKey(id);
+        group.append(new Option(title,String(selected?current:id),false,selected));
+      });
+      select.append(group);
+    }
+    const caption=document.createElement('span');
+    const refresh=()=>caption.textContent=L('Dificultad','Difficulty')+' · '+gradeName(subjectTrack(subject));
+    select.onchange=()=>{
+      setTrack(saved,subject,Number(select.value));
+      refresh();
+      if(subject==='math')renderMathMap(true);
+      persist();
+    };
+    refresh();
+    label.replaceChildren(caption,select);
+    let check=$(subject+'-suggest');
+    if(!check){
+      check=document.createElement('button');
+      check.id=subject+'-suggest';
+      check.className='text-button suggest';
+      label.after(check);
+    }
+    check.textContent=L('¿Por dónde empiezo? · 4 retos','Where should I start? · 4 challenges');
+    check.setAttribute('aria-label',check.textContent+' · '+T(names[subject]));
+    check.onclick=()=>suggestTrack(subject,select);
+  }
+}
+$('language').addEventListener('change',()=>{renderTracks();renderMathMap();});
 function start(selected, requested) {
   stopVoice();
   game=selected;
@@ -84,9 +210,9 @@ function start(selected, requested) {
   const record = mathRecord(saved,activeSkill);
   stage = math ? requested || record.level : 0;
   questions = math ? skillRound(saved.grade,activeSkill,stage,record.visit)
-    : shuffle(Array.from({length:5},(_,i)=>makeQuestion(game,saved.grade,i)));
+    : shuffle(Array.from({length:5},(_,i)=>makeQuestion(game,subjectTrack(game),i)));
   $('game-title').textContent=T(names[game]);
-  $('game-category').textContent=gradeName(saved.grade)+(math?' · '+topicName(activeSkill):'');
+  $('game-category').textContent=gradeName(subjectTrack(game))+(math?' · '+topicName(activeSkill):'');
   $('math-stage').hidden=!math;
   if(math) document.getElementById('question').setAttribute('aria-describedby','math-guidance');
   else document.getElementById('question').removeAttribute('aria-describedby');

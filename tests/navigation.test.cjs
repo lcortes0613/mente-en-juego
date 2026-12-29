@@ -30,20 +30,13 @@ function render(page, language = "es") {
   });
   for (const file of ["layout.js", "navigation.js"])
     vm.runInContext(read(file), context);
-  return { root, media, $, applyGrade: context.applyGrade };
+  return { root, media, $, applyAge: context.applyAge };
 }
-test("the grade selects one presentation band, including both ends", () => {
-  const { root, applyGrade } = render("inicio");
-  for (const [lo, hi, label] of [
-    [-1, 2, "pk-2"],
-    [3, 5, "g3-5"],
-    [6, 8, "g6-8"],
-    [9, 12, "g9-12"],
-  ]) {
-    for (let g = lo; g <= hi; g++) {
-      applyGrade(g);
-      assert.equal(root.dataset.ageBand, label);
-    }
+test("only an explicit age range selects a visual band", () => {
+  const {root,applyAge}=render("inicio");
+  for(const range of ['7-8','9-10','11-12','13-14',null,7,'','other']) {
+    applyAge(range);
+    assert.equal(root.dataset.ageBand, ['7-8','9-10','11-12','13-14'].includes(range)?range:'auto');
   }
 });
 test("motion preference changes are reflected without reloading", () => {

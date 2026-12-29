@@ -1,8 +1,8 @@
 # Mente en Juego
 
-[**Abrir la aplicación**](https://lcortes0613.github.io/mente-en-juego/) · Español / English · Pre-K a grado 12
+[**Abrir la aplicación**](https://lcortes0613.github.io/mente-en-juego/) · Español / English · 7 a 14 años
 
-Elige idioma y grado para practicar matemáticas, palabras, lógica o ciencias. Cada ronda tiene cinco retos. Si fallas, puedes usar una pista e intentarlo de nuevo. También puedes explorar el cuerpo humano, practicar idiomas y experimentar con código en Coding City.
+Elige idioma y dificultad por materia para practicar matemáticas, palabras, lógica o ciencias. Cada ronda tiene cinco retos. Si fallas, puedes usar una pista e intentarlo de nuevo. También puedes explorar el cuerpo humano, practicar idiomas y experimentar con código en Coding City.
 
 Las actividades complementan el aprendizaje. No constituyen un currículo completo ni una evaluación certificada.
 
@@ -53,13 +53,13 @@ La comprobación de perfiles compara el registro antes de escribir y utiliza Web
 
 ## Verificación
 
-Ejecuta `node --test tests/*.test.cjs` para probar navegación, grupos de grados, preferencias de movimiento, conflictos, perfiles, migración y fallos de almacenamiento con datos ficticios.
+Ejecuta `node --test tests/*.test.cjs` para probar navegación, rangos de edad, preferencias de movimiento, conflictos, perfiles, migración y fallos de almacenamiento con datos ficticios.
 
-Con Node.js instalado, ejecuta `node tests/content.cjs` desde la raíz. Comprueba 560 combinaciones de idioma, grado, materia y reto, además de las respuestas matemáticas. Para revisar la sintaxis de un módulo usa, por ejemplo, `node --check assessment-center-45.js`.
+Con Node.js instalado, ejecuta `node tests/content.cjs` desde la raíz. Comprueba 560 combinaciones de idioma, banco de contenido, materia y reto, además de las respuestas matemáticas. Para revisar la sintaxis de un módulo usa, por ejemplo, `node --check assessment-center-45.js`.
 
 Antes de publicar cambios:
 
-- Cambia el idioma y el grado. Completa una ronda y recarga para comprobar el progreso.
+- Cambia el idioma y la edad. Comprueba que la dificultad de cada materia se mantiene. Completa una ronda y recarga para comprobar el progreso.
 - Abre el Centro de evaluación, inicia un cuestionario y prueba Escape.
 - Comprueba el acceso al arcade, al taller y a la academia desde el estudio.
 - Repite las pruebas en pantalla estrecha y de escritorio.

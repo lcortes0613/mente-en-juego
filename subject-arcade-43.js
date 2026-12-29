@@ -3,7 +3,7 @@
 'use strict';
 const KEY='mente-arcade-worlds-43';
 const T=(es,en)=>document.getElementById('language')?.value==='es'?es:en;
-const G=()=>{try{return Math.max(-1,Math.min(12,Number(saved.grade)||0))}catch{return 0}};
+const G=()=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(subject))||0))}catch{return 0}};
 const P=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}};
 const N=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!=null)el.textContent=txt;if(cls)el.className=cls;return el};
 const B=(p,txt,fn,cls='w43-btn')=>{const b=N('button',txt,cls);b.type='button';b.onclick=fn;p.append(b);return b};

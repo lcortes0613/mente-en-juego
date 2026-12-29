@@ -281,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function ask(gem) {
       asking = true;
       held.left = held.right = false;
-      const item = makeQuestion(subject, saved.grade, collected);
+      const item = makeQuestion(subject, subjectTrack(subject), collected);
       mission.replaceChildren(n("h3", item.text));
       const grid = n("div", null, "q4answers");
       mission.append(grid);

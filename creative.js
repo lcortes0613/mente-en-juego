@@ -804,7 +804,7 @@ document.addEventListener("DOMContentLoaded", () => {
         Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000,
       ),
       all = locations.flatMap((r) => r[2].map((a) => [r, a]));
-    return all[(((day + saved.grade) % all.length) + all.length) % all.length];
+    return all[(((day + subjectTrack("words")) % all.length) + all.length) % all.length];
   }
   function animalCard(a, region) {
     const card = n("article", null, "wild-card");

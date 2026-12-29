@@ -941,7 +941,7 @@ document.addEventListener("DOMContentLoaded", () => {
           "Learn about your body, hygiene, habits, emotions and safety. No personal medical information is collected.",
         ),
       ),
-      el("p", gradeName(saved.grade)),
+      el("p", gradeName(subjectTrack("science"))),
     );
     button(
       dialog,
@@ -951,7 +951,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
   function healthRound() {
-    const g = saved.grade,
+    const g = subjectTrack("science"),
       bank = shuffle(
         healthBank[g <= 0 ? 0 : g <= 2 ? 1 : g <= 5 ? 2 : g <= 8 ? 3 : 4],
       );

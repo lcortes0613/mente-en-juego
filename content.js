@@ -77,7 +77,28 @@ Si aumenta la frecuencia de un fotón, ¿qué pasa con su energía?|If a photon�
 Si dos genes se heredan juntos con frecuencia, ¿qué explicación es posible?|If two genes are often inherited together, what is one possible explanation?|Están próximos en el mismo cromosoma.~Son siempre idénticos.~No pueden mutar.~No existe recombinación nunca.|They are close on the same chromosome.~They are always identical.~They cannot mutate.~Recombination never exists.|La proximidad puede reducir la recombinación entre ellos.|Proximity can reduce recombination between them.`)
 ];
 function bandForGrade(g){return g<1?g+1:g<=2?2:g<=5?3:g<=8?4:g<=10?5:6;}
-const gradeName=g=>g===-1?'Pre-K':g===0?'Kindergarten':L('Grado ','Grade ')+g;
+// Recommend the first skill band that needs more practice.
+function placementTier(results) {
+  const firstMiss=results.indexOf(false);
+  return firstMiss<0 ? 3 : Math.min(firstMiss,3);
+}
+const difficultyNames = [
+  ['Principiante','Beginner'], ['Intermedio','Intermediate'],
+  ['Avanzado','Advanced'], ['Experto','Expert']
+];
+const difficultyIndex = g => g<=2 ? 0 : g<=5 ? 1 : g<=8 ? 2 : 3;
+const gradeName = g => L(...difficultyNames[difficultyIndex(g)]);
+// grade remains the original math bank key, preserving all existing mathPath keys.
+function trackFor(data, subject) {
+  if(subject==='math') return data.grade;
+  const id=data.tracks?.[subject];
+  return Number.isInteger(id) && id>=-1 && id<=12 ? id : data.grade;
+}
+function setTrack(data, subject, id) {
+  if (!Number.isInteger(id) || id < -1 || id > 12) return;
+  if(subject==='math') data.grade=id;
+  else data.tracks={...data.tracks,[subject]:id};
+}
 const mathTopics=[['Conteo hasta 5','Counting to 5'],['Sumas con imágenes','Picture addition'],['Sumas hasta 20','Addition within 20'],['Sumas de dos cifras','Two-digit addition'],['Multiplicación','Multiplication'],['División exacta','Whole-number division'],['Fracciones','Fractions'],['Razones y tasas','Ratios and rates'],['Porcentajes','Percentages'],['Ecuaciones lineales','Linear equations'],['Funciones lineales','Linear functions'],['Ecuaciones cuadráticas','Quadratic equations'],['Exponentes','Exponents'],['Derivadas básicas','Introductory derivatives']];
 function makeQuestion(game,g,index){
  if(game==='words'||game==='science'){const row=(game==='words'?readingBanks:scienceBanks)[bandForGrade(g)][index%5];const choices=language==='en'?row.enChoices:row.esChoices;return q(L(row.es,row.en),choices[0],choices.slice(1),L(row.eh,row.bh));}
