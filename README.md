@@ -39,11 +39,21 @@ Los números identifican módulos activos. Mantén el orden de los scripts en ca
 
 ## Progreso y privacidad
 
-El navegador guarda datos en `localStorage`, entre ellos el idioma (`mente-language`), los perfiles (`mente-profiles-v3`) y las rondas básicas (`mente-en-juego-v1`). Cada módulo también puede guardar avances por separado. No cambies estas claves sin migrar los datos. Borrar los datos del sitio puede eliminar el progreso. El servidor local y GitHub Pages usan almacenamientos separados.
+El navegador guarda datos en `localStorage`, entre ellos el idioma (`mente-language`), los perfiles y las rondas básicas (`mente-profiles-v3`). La clave anterior `mente-en-juego-v1` se conserva como origen para la primera migración. Cada módulo también puede guardar avances por separado. No cambies estas claves sin migrar los datos. Borrar los datos del sitio puede eliminar el progreso. El servidor local y GitHub Pages usan almacenamientos separados.
 
 Las lecciones de Python pueden descargar Pyodide 0.27.7 desde jsDelivr en un Web Worker. La lectura en voz alta depende del navegador y algunas voces usan servicios en línea. GitHub Pages y el proveedor de la descarga pueden registrar solicitudes.
 
+### Si ves un aviso de guardado
+
+- Si otra pestaña cambió los perfiles, conserva abierta la que tiene los avances más recientes. Recarga la pestaña desactualizada. Sus cambios pendientes no se combinan.
+- Si un registro es ilegible, descarga una copia privada y evita borrar los datos del navegador. La descarga preserva el registro original para revisión, sin repararlo automáticamente.
+- Si el navegador no permite guardar, los cambios pueden perderse al salir.
+
+La comprobación de perfiles compara el registro antes de escribir y utiliza Web Locks cuando está disponible. Sin Web Locks, dos escrituras exactamente simultáneas todavía pueden competir. Los almacenes independientes de otros módulos quedan fuera de esta protección.
+
 ## Verificación
+
+Ejecuta `node --test tests/profiles.test.cjs` para probar conflictos, perfiles, migración y fallos de almacenamiento con datos ficticios.
 
 Con Node.js instalado, ejecuta `node tests/content.cjs` desde la raíz. Comprueba 560 combinaciones de idioma, grado, materia y reto, además de las respuestas matemáticas. Para revisar la sintaxis de un módulo usa, por ejemplo, `node --check assessment-center-45.js`.
 

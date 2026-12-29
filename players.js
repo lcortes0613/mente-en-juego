@@ -1,3 +1,84 @@
+// One snapshot per tab. Compare inside the lock, not before waiting for it.
+function profileSession(storage, locks, initial, report) {
+  const key = "mente-profiles-v3";
+  let baseline, problem, store;
+  function valid(value) {
+    if (!Array.isArray(value?.players) || !value.players.length) return false;
+    const ids = new Set();
+    for (const p of value.players) {
+      const d = p?.data;
+      if (
+        !p ||
+        typeof p.id !== "string" ||
+        !p.id ||
+        ids.has(p.id) ||
+        typeof p.name !== "string" ||
+        typeof p.avatar !== "string" ||
+        !d ||
+        !Number.isSafeInteger(d.stars) ||
+        d.stars < 0 ||
+        !Number.isSafeInteger(d.rounds) ||
+        d.rounds < 0 ||
+        !Number.isInteger(d.grade) ||
+        d.grade < -1 ||
+        d.grade > 12 ||
+        typeof d.focus !== "boolean"
+      )
+        return false;
+      ids.add(p.id);
+    }
+    return ids.has(value.active);
+  }
+  function stop(reason) {
+    if (!problem) {
+      problem = reason;
+      report(reason, baseline);
+    }
+    return false;
+  }
+  try {
+    baseline = storage().getItem(key);
+    if (baseline !== null) {
+      const parsed = JSON.parse(baseline);
+      if (valid(parsed)) store = parsed;
+      else stop("invalid");
+    }
+  } catch {
+    stop(baseline === undefined ? "unavailable" : "invalid");
+  }
+  store ??= {
+    active: "original",
+    players: [
+      { id: "original", name: "Player 1", avatar: "🦊", data: { ...initial } },
+    ],
+  };
+  function current() {
+    if (problem) return false;
+    try {
+      return storage().getItem(key) === baseline || stop("conflict");
+    } catch {
+      return stop("unavailable");
+    }
+  }
+  function save() {
+    if (problem) return false;
+    const next = JSON.stringify(store);
+    function commit() {
+      if (!current()) return false;
+      try {
+        if (baseline !== next) storage().setItem(key, next);
+        baseline = next;
+        return true;
+      } catch {
+        return stop("unavailable");
+      }
+    }
+    if (!locks?.request) return commit();
+    return locks.request(key, commit).catch(() => stop("unavailable"));
+  }
+  return { store, current, save, key, fresh: baseline === null };
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const D = (id) => document.getElementById(id),
     t = (es, en) => L(es, en),
@@ -14,40 +95,87 @@ document.addEventListener("DOMContentLoaded", () => {
     p.append(b);
     return b;
   };
-  const key = "mente-profiles-v3";
-  let store;
-  try {
-    store = JSON.parse(localStorage.getItem(key) || "null");
-  } catch {}
-  if (!store || !Array.isArray(store.players) || !store.players.length)
-    store = {
-      active: "original",
-      players: [
-        { id: "original", name: "Player 1", avatar: "🦊", data: { ...saved } },
-      ],
-    };
-  if (!store.players.some((p) => p.id === store.active))
-    store.active = store.players[0].id;
+  function warning(reason, raw) {
+    if (reason === "unavailable") {
+      const status = mk(
+        "p",
+        t(
+          "Guardado no disponible. Los cambios nuevos pueden perderse al salir.",
+          "Saving is unavailable. New changes may be lost when you leave.",
+        ),
+      );
+      status.setAttribute("role", "alert");
+      D("main").prepend(status);
+      return;
+    }
+    const conflict = reason === "conflict";
+    const dialog = mk("dialog");
+    dialog.id = "profile-warning";
+    dialog.setAttribute("aria-labelledby", "warning-title");
+    const title = mk(
+      "h2",
+      conflict
+        ? t(
+            "El progreso cambió en otra pestaña",
+            "Progress changed in another tab",
+          )
+        : t("No se pudieron leer los perfiles", "Could not read profiles"),
+    );
+    title.id = "warning-title";
+    dialog.append(
+      title,
+      mk(
+        "p",
+        conflict
+          ? t(
+              "Para proteger el progreso más reciente, pausamos esta pestaña. Al recargar perderás los cambios locales sin guardar.",
+              "We paused this tab to protect newer progress. Reloading discards unsaved changes in this tab.",
+            )
+          : t(
+              "Conservamos el registro original. Descarga una copia privada antes de intentar recuperarlo.",
+              "The original record is untouched. Download a private copy before attempting recovery.",
+            ),
+      ),
+    );
+    if (!conflict)
+      btn(
+        dialog,
+        t("Descargar copia", "Download copy"),
+        () => {
+          const a = mk("a");
+          a.href = URL.createObjectURL(
+            new Blob([raw], { type: "application/octet-stream" }),
+          );
+          a.download = "mente-perfiles-original.txt";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        },
+        "soft",
+      );
+    btn(dialog, t("Recargar", "Reload"), () => location.reload(), "primary");
+    btn(dialog, t("Volver", "Go back"), () => history.back(), "soft");
+    dialog.addEventListener("cancel", (event) => event.preventDefault());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  const session = profileSession(
+    () => localStorage,
+    navigator.locks,
+    saved,
+    warning,
+  );
+  const store = session.store;
+  window.addEventListener("storage", (event) => {
+    if (event.key === session.key || event.key === null) session.current();
+  });
   function player() {
     return store.players.find((p) => p.id === store.active);
   }
-  function saveProfiles() {
-    player().data = { ...saved };
-    try {
-      localStorage.setItem(key, JSON.stringify(store));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  const oldPersist = persist;
+  // The old key is only a migration source. Never write stale data back to it.
   persist = function () {
-    oldPersist();
-    if (!saveProfiles())
-      profileStatus.textContent = t(
-        "No se pudo guardar en este navegador.",
-        "Could not save on this browser.",
-      );
+    player().data = { ...player().data, ...saved };
+    updateStats();
+    return session.save();
   };
   function loadPlayer() {
     D("player-name").textContent = player().avatar + " " + player().name;
@@ -93,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     select.value = store.active;
     select.onchange = () => {
-      saveProfiles();
+      if (!session.current()) return;
       store.active = select.value;
       loadPlayer();
       persist();
@@ -122,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
           );
           return;
         }
-        saveProfiles();
+        if (!session.current()) return;
         const id =
           Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
         store.players.push({
@@ -452,6 +580,6 @@ document.addEventListener("DOMContentLoaded", () => {
   renderProfiles();
   renderDaily();
   renderRace();
-  persist();
+  if (session.fresh) persist();
   if (page === "inicio") setInterval(renderDaily, 60000);
 });

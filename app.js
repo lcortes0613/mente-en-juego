@@ -5,7 +5,8 @@ const q = (text,answer,others,hint) => ({text,answer:String(answer),choices:shuf
 const names={math:'Números en órbita',words:'El jardín de las letras',logic:'Detectives de patrones',science:'Laboratorio de curiosidades'};
 let saved={stars:0,rounds:0,focus:false,grade:0};
 try{const raw=JSON.parse(localStorage.getItem('mente-en-juego-v1')||'null');if(raw&&typeof raw==='object'){for(const key of ['stars','rounds'])if(Number.isSafeInteger(raw[key])&&raw[key]>=0)saved[key]=raw[key];saved.focus=raw.focus===true;if(Number.isInteger(raw.grade)&&raw.grade>=-1&&raw.grade<=12)saved.grade=raw.grade;}}catch{}
-function persist(){try{localStorage.setItem('mente-en-juego-v1',JSON.stringify(saved));}catch{$('save-status').textContent=L("El navegador no permite guardar el progreso. Puedes seguir jugando.","Your browser cannot save progress. You can keep playing.");}updateStats();}
+// players.js installs the active profile writer on DOMContentLoaded.
+function persist(){updateStats();return false;}
 function updateStats(){$('stars').textContent=saved.stars;$('rounds').textContent=saved.rounds;}
 function focusMode(){document.body.classList.toggle('focus-mode',saved.focus);$('focus').setAttribute('aria-pressed',String(saved.focus));$('focus').textContent=saved.focus?L("◉ Enfoque activado","\u25c9 Focus on"):L("◉ Modo enfoque","\u25c9 Focus mode");}
 $('focus').onclick=()=>{saved.focus=!saved.focus;focusMode();persist();};
@@ -30,6 +31,6 @@ function openBreak(){stopVoice();clearTimer();remaining=60;updateTimer();$('time
 $('break-home').onclick=openBreak;$('break-game').onclick=openBreak;
 $('timer-toggle').onclick=()=>{if(timer){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));clearTimer();updateTimer();$('timer-toggle').textContent=L("Continuar minuto","Resume minute");return;}if(remaining===0)remaining=60;deadline=Date.now()+remaining*1000;$('timer-toggle').textContent=L("Pausar minuto","Pause minute");timer=setInterval(()=>{remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));updateTimer();if(remaining===0){clearTimer();$('break-status').textContent=L("El minuto terminó. Vuelve cuando estés listo.","The minute is over. Return when you feel ready.");$('timer-toggle').textContent=L("Otro minuto","Another minute");}},250);};
 $('resume').onclick=()=>{$('break-dialog').close();};$('break-dialog').addEventListener('close',clearTimer);
-let resetPending=false;if($('reset'))$('reset').onclick=()=>{if(!resetPending){resetPending=true;$('reset').textContent=L("Confirmar: borrar estrellas y aventuras","Confirm: clear stars and adventures");return;}saved.stars=0;saved.rounds=0;persist();resetPending=false;$('reset').textContent=L("Borrar mi progreso","Clear my progress");$('save-status').textContent=L("Progreso borrado.","Progress cleared.");};
+let resetPending=false;if($('reset'))$('reset').onclick=async()=>{if(!resetPending){resetPending=true;$('reset').textContent=L("Confirmar: borrar estrellas y aventuras","Confirm: clear stars and adventures");return;}saved.stars=0;saved.rounds=0;const ok=await persist();resetPending=false;$('reset').textContent=L("Borrar mi progreso","Clear my progress");$('save-status').textContent=ok?L("Progreso borrado.","Progress cleared."):L("No se pudo guardar.","Could not save.");};
 
 $('language').onchange=()=>{stopVoice();language=$('language').value==='en'?'en':'es';try{localStorage.setItem('mente-language',language);}catch{}translatePage();focusMode();updateStats();resetPending=false;if($('reset'))$('reset').textContent=T('Borrar mi progreso');$('save-status').textContent='';};

@@ -420,3 +420,14 @@ body .foot {
     padding: 11px;
   }
 }
+
+#profile-warning {
+  width: min(92vw, 30rem);
+  border: 0;
+  border-radius: 1.4rem;
+  padding: 1.5rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+#profile-warning::backdrop {background: #241b4dcc}
+#profile-warning button {margin: .35rem .4rem .35rem 0}
