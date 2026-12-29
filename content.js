@@ -77,10 +77,12 @@ Si aumenta la frecuencia de un fotón, ¿qué pasa con su energía?|If a photon�
 Si dos genes se heredan juntos con frecuencia, ¿qué explicación es posible?|If two genes are often inherited together, what is one possible explanation?|Están próximos en el mismo cromosoma.~Son siempre idénticos.~No pueden mutar.~No existe recombinación nunca.|They are close on the same chromosome.~They are always identical.~They cannot mutate.~Recombination never exists.|La proximidad puede reducir la recombinación entre ellos.|Proximity can reduce recombination between them.`)
 ];
 function bandForGrade(g){return g<1?g+1:g<=2?2:g<=5?3:g<=8?4:g<=10?5:6;}
-// Recommend the first skill band that needs more practice.
+// Two distinct prompts per step. Stop at the first miss or skip.
+// null means continue. Expert is never assigned by this short sample.
 function placementTier(results) {
-  const firstMiss=results.indexOf(false);
-  return firstMiss<0 ? 3 : Math.min(firstMiss,3);
+  const miss=results.indexOf(false);
+  if (miss!==-1) return miss<2 ? 0 : 1;
+  return results.length>=4 ? 2 : null;
 }
 const difficultyNames = [
   ['Principiante','Beginner'], ['Intermedio','Intermediate'],

@@ -21,6 +21,27 @@ test('Legacy profiles retain bank IDs and stars, without an inferred age',()=>{
     }
   }
 });
-test('The optional check recommends the first band needing practice',()=>{
-  for(let i=0;i<=4;i++)assert.equal(api.placementTier([0,1,2,3].map(n=>n!==i)),Math.min(i,3));
+test('All 16 outcomes stop early or finish at Advanced, never Expert',()=>{
+  const counts=[0,0,0];
+  for(let mask=0;mask<16;mask++){
+    const answers=[];
+    let tier=api.placementTier(answers);
+    for(let i=0;i<4 && tier===null;i++){
+      answers.push(Boolean(mask & (1<<i)));
+      tier=api.placementTier(answers);
+    }
+    const expected=(mask&3)!==3 ? 0 : mask===15 ? 2 : 1;
+    assert.equal(tier,expected);
+    assert.equal(answers.length, Math.min(4, 1+[0,1,2,3,4].find(i=>!(mask&(1<<i)))));
+    counts[tier]++;
+  }
+  assert.deepEqual(counts,[12,3,1]);
+});
+test('Exhaustive guessing model for four equiprobable choices',()=>{
+  const counts=[0,0,0];
+  for(let path=0;path<256;path++){
+    const results=[0,2,4,6].map(shift=>((path>>shift)&3)===0);
+    counts[api.placementTier(results)]++;
+  }
+  assert.deepEqual(counts,[240,15,1]);
 });

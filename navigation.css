@@ -436,7 +436,6 @@ body .foot {
 }
 
 /* One shared set of routes, four presentation scales. */
-:root,
 [data-age-band="7-8"] {
   --tile-pad: 22px;
   --tile-title: 1.4rem;
@@ -447,6 +446,7 @@ body .foot {
   --scene: 49%;
   --control: 50px;
 }
+:root,
 [data-age-band="9-10"] {
   --tile-pad: 20px;
   --tile-title: 1.28rem;

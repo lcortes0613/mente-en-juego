@@ -110,18 +110,21 @@ function suggestTrack(subject, select) {
   dialog.append(heading,count,prompt,listen,actions,close);
   dialog.onclose=()=>{stopVoice();dialog.remove();};
   document.body.append(dialog);
-  const samples=[1,3,6,9];
-  let index=0;
+  const tracks=[1,3,6];
+  const samples=[1,3].flatMap(track=>shuffle([0,1,2,3,4]).slice(0,2)
+    .map(i=>makeQuestion(subject,track,i)));
   const results=[];
   function draw(){
     stopVoice();
     actions.replaceChildren();
-    if(index===samples.length){
-      const tier=placementTier(results);
-      const option=Array.from(select.options).find(o=>difficultyIndex(Number(o.value))===tier &&
-        (subject!=='math'||Number(o.value)===samples[tier]));
-      count.textContent=L('Punto de partida sugerido','Suggested starting point');
-      prompt.textContent=option.textContent+'. '+L('Puedes cambiarlo cuando quieras.','You can change it anytime.');
+    const tier=placementTier(results);
+    if(tier!==null){
+      const options=Array.from(select.options);
+      // Reading and science can retain a legacy ID for the same content bank.
+      const option=options.find(o=>Number(o.value)===tracks[tier]) ||
+        options.find(o=>bandForGrade(Number(o.value))===bandForGrade(tracks[tier]));
+      count.textContent=L('Orientación inicial','Rough starting point');
+      prompt.textContent=option.textContent+'. '+L('Es una sugerencia breve. Puedes cambiarla cuando quieras.','This is a quick suggestion. Change it anytime.');
       listen.hidden=true;
       actions.append(control(L('Usar sugerencia','Use suggestion'),()=>{
         select.value=option.value;
@@ -130,16 +133,17 @@ function suggestTrack(subject, select) {
         select.focus();
       },'primary'));
     } else {
-      const item=makeQuestion(subject,samples[index],Math.floor(Math.random()*5));
-      count.textContent=L('Prueba opcional · ','Optional check · ')+(index+1)+'/4';
+      const item=samples[results.length];
+      count.textContent=L('Prueba orientativa · Reto ','Quick estimate · Challenge ')+(results.length+1);
       prompt.textContent=item.text;
-      for(const choice of item.choices){
-        actions.append(control(choice,()=>{
-          results.push(choice===item.answer);
-          index++;
-          draw();
-        }));
+      function respond(correct) {
+        results.push(correct);
+        draw();
       }
+      for(const choice of item.choices){
+        actions.append(control(choice,()=>respond(choice===item.answer)));
+      }
+      actions.append(control(L('No sé','I don’t know'),()=>respond(false),'text-button'));
     }
     prompt.focus();
   }
@@ -196,12 +200,12 @@ function renderTracks() {
       check.className='text-button suggest';
       label.after(check);
     }
-    check.textContent=L('¿Por dónde empiezo? · 4 retos','Where should I start? · 4 challenges');
+    check.textContent=L('¿Por dónde empiezo? · Hasta 4 retos','Where should I start? · Up to 4 challenges');
     check.setAttribute('aria-label',check.textContent+' · '+T(names[subject]));
     check.onclick=()=>suggestTrack(subject,select);
   }
 }
-$('language').addEventListener('change',()=>{renderTracks();renderMathMap();});
+
 function start(selected, requested) {
   stopVoice();
   game=selected;
@@ -288,6 +292,6 @@ function openBreak(){stopVoice();clearTimer();remaining=60;updateTimer();$('time
 $('break-home').onclick=openBreak;$('break-game').onclick=openBreak;
 $('timer-toggle').onclick=()=>{if(timer){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));clearTimer();updateTimer();$('timer-toggle').textContent=L("Continuar minuto","Resume minute");return;}if(remaining===0)remaining=60;deadline=Date.now()+remaining*1000;$('timer-toggle').textContent=L("Pausar minuto","Pause minute");timer=setInterval(()=>{remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));updateTimer();if(remaining===0){clearTimer();$('break-status').textContent=L("El minuto terminó. Vuelve cuando estés listo.","The minute is over. Return when you feel ready.");$('timer-toggle').textContent=L("Otro minuto","Another minute");}},250);};
 $('resume').onclick=()=>{$('break-dialog').close();};$('break-dialog').addEventListener('close',clearTimer);
-let resetPending=false;if($('reset'))$('reset').onclick=async()=>{if(!resetPending){resetPending=true;$('reset').textContent=L("Confirmar: borrar estrellas y aventuras","Confirm: clear stars and adventures");return;}saved.stars=0;saved.rounds=0;const ok=await persist();resetPending=false;$('reset').textContent=L("Borrar mi progreso","Clear my progress");$('save-status').textContent=ok?L("Progreso borrado.","Progress cleared."):L("No se pudo guardar.","Could not save.");};
+let resetPending=false;if($('reset'))$('reset').onclick=async()=>{if(!resetPending){resetPending=true;$('reset').textContent=L("Confirmar: borrar estrellas y aventuras","Confirm: clear stars and adventures");return;}saved.stars=0;saved.rounds=0;const ok=await persist();resetPending=false;$('reset').textContent=L("Reiniciar estrellas y aventuras","Reset stars and rounds");$('save-status').textContent=ok?L("Estrellas y aventuras reiniciadas.","Stars and rounds reset."):L("No se pudo guardar.","Could not save.");};
 
-$('language').onchange=()=>{stopVoice();language=$('language').value==='en'?'en':'es';try{localStorage.setItem('mente-language',language);}catch{}translatePage();focusMode();updateStats();resetPending=false;if($('reset'))$('reset').textContent=T('Borrar mi progreso');$('save-status').textContent='';};
+$('language').onchange=()=>{stopVoice();language=$('language').value==='en'?'en':'es';try{localStorage.setItem('mente-language',language);}catch{}translatePage();renderTracks();renderMathMap();focusMode();updateStats();resetPending=false;if($('reset'))$('reset').textContent=T('Reiniciar estrellas y aventuras');$('save-status').textContent='';};
