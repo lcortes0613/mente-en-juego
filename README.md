@@ -53,7 +53,7 @@ La comprobación de perfiles compara el registro antes de escribir y utiliza Web
 
 ## Verificación
 
-Ejecuta `node --test tests/profiles.test.cjs` para probar conflictos, perfiles, migración y fallos de almacenamiento con datos ficticios.
+Ejecuta `node --test tests/*.test.cjs` para probar navegación, grupos de grados, preferencias de movimiento, conflictos, perfiles, migración y fallos de almacenamiento con datos ficticios.
 
 Con Node.js instalado, ejecuta `node tests/content.cjs` desde la raíz. Comprueba 560 combinaciones de idioma, grado, materia y reto, además de las respuestas matemáticas. Para revisar la sintaxis de un módulo usa, por ejemplo, `node --check assessment-center-45.js`.
 

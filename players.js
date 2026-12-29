@@ -190,6 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
       focus: d.focus === true,
     };
     D("grade").value = String(saved.grade);
+    applyGrade(saved.grade);
     focusMode();
     updateStats();
   }
@@ -227,8 +228,19 @@ document.addEventListener("DOMContentLoaded", () => {
       persist();
       renderDaily();
       renderProfiles();
+      profiles.querySelector("select").focus();
     };
-    row.append(select);
+    const current = mk("span", t("✓ Activo", "✓ Active"), "player-badge");
+    current.setAttribute("aria-current", "true");
+    current.setAttribute(
+      "aria-label",
+      t("Jugador activo: ", "Active player: ") + player().name,
+    );
+    row.append(select, current);
+    const create = mk("fieldset", null, "new-player");
+    create.append(mk("legend", t("Nuevo jugador", "New player")));
+    const controls = mk("div", null, "v3row");
+    create.append(controls);
     const input = mk("input");
     input.placeholder = t("Apodo nuevo", "New nickname");
     input.maxLength = 24;
@@ -237,9 +249,9 @@ document.addEventListener("DOMContentLoaded", () => {
     avatar.setAttribute("aria-label", t("Avatar", "Avatar"));
     for (const x of ["🦊", "🐼", "🐸", "🐱", "🐉", "🚀", "🦄", "🐙"])
       avatar.append(mk("option", x));
-    row.append(input, avatar);
+    controls.append(input, avatar);
     btn(
-      row,
+      controls,
       t("Crear jugador", "Add player"),
       () => {
         const name = input.value.trim();
@@ -263,11 +275,12 @@ document.addEventListener("DOMContentLoaded", () => {
         loadPlayer();
         persist();
         renderProfiles();
+        profiles.querySelector("select").focus();
         renderDaily();
       },
       "primary",
     );
-    profiles.append(row, profileStatus);
+    profiles.append(row, create, profileStatus);
   }
   const words = [
     [
@@ -570,7 +583,10 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
     if (!dlg.open) dlg.showModal();
   }
-  D("grade").addEventListener("change", renderDaily);
+  D("grade").addEventListener("change", () => {
+    applyGrade(saved.grade);
+    renderDaily();
+  });
   D("language").addEventListener("change", () => {
     renderProfiles();
     renderDaily();

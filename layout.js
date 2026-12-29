@@ -1,3 +1,17 @@
+// The selected school grade determines presentation only.
+function applyGrade(grade) {
+  document.documentElement.dataset.ageBand =
+    grade <= 2 ? "pk-2" : grade <= 5 ? "g3-5" : grade <= 8 ? "g6-8" : "g9-12";
+}
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+function updateMotion() {
+  document.documentElement.dataset.reducedMotion = String(
+    motionPreference.matches,
+  );
+}
+updateMotion();
+motionPreference.addEventListener("change", updateMotion);
+
 const page = document.body.dataset.page;
 const pages = {
   inicio: ["Inicio", "Home", "✦"],

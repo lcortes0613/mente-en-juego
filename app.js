@@ -8,7 +8,13 @@ try{const raw=JSON.parse(localStorage.getItem('mente-en-juego-v1')||'null');if(r
 // players.js installs the active profile writer on DOMContentLoaded.
 function persist(){updateStats();return false;}
 function updateStats(){$('stars').textContent=saved.stars;$('rounds').textContent=saved.rounds;}
-function focusMode(){document.body.classList.toggle('focus-mode',saved.focus);$('focus').setAttribute('aria-pressed',String(saved.focus));$('focus').textContent=saved.focus?L("◉ Enfoque activado","\u25c9 Focus on"):L("◉ Modo enfoque","\u25c9 Focus mode");}
+function focusMode(){
+  document.body.classList.toggle("focus-mode",saved.focus);
+  const toggle=$("focus");
+  toggle.setAttribute("aria-pressed",String(saved.focus));
+  toggle.textContent=L("Modo enfoque","Focus mode");
+  toggle.title=toggle.textContent;
+}
 $('focus').onclick=()=>{saved.focus=!saved.focus;focusMode();persist();};
 $('grade').value=String(saved.grade);$('grade').onchange=()=>{saved.grade=Number($('grade').value);persist();};
 updateStats();focusMode();
