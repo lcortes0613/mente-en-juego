@@ -89,23 +89,94 @@ function makeQuestion(game,g,index){
   if(g<=10){const ans=(n+3)**2;return numeric(`${n*n} · ${(n+1)**2} · ${(n+2)**2} · ?`,ans,L('Son cuadrados de enteros consecutivos.','These are squares of consecutive integers.'));}
   const ans=n+3*(n+1);return numeric(L(`Sucesión: a₁ = ${n}; aₖ₊₁ = aₖ + ${n+1}. ¿Cuánto es a₄?`,`Sequence: a₁ = ${n}; aₖ₊₁ = aₖ + ${n+1}. What is a₄?`),ans,L('Aplica la regla tres veces desde el primer término.','Apply the rule three times from the first term.'));
  }
- const a=n,b=index%3+2;
- switch(g){
- case -1:return numeric(`${'★ '.repeat(index%5+1)}\n`+L('¿Cuántas estrellas ves?','How many stars do you see?'),index%5+1,L('Señala y cuenta cada estrella una vez.','Point to and count each star once.'));
- case 0:return numeric(`${'★ '.repeat(b)} + ★\n`+L('¿Cuántas hay en total?','How many altogether?'),b+1,L('Cuenta las estrellas de los dos grupos.','Count the stars in both groups.'));
- case 1:return numeric(`${a+4} + ${b} = ?`,a+4+b,L('Empieza en el primer número y cuenta hacia delante.','Start at the first number and count forward.'));
- case 2:return numeric(`${a*10+b} + ${b*10+a} = ?`,a*10+b+b*10+a,L('Suma las unidades y después las decenas.','Add the ones and then the tens.'));
- case 3:return numeric(`${a} × ${b} = ?`,a*b,L(`Suma ${a}, ${b} veces.`,`Add ${a}, ${b} times.`));
- case 4:return numeric(`${a*b} ÷ ${b} = ?`,a,L(`¿Qué número multiplicado por ${b} da ${a*b}?`,`What number times ${b} equals ${a*b}?`));
- case 5:return q(`1/${a+2} + 2/${a+2} = ?`,`3/${a+2}`,[`3/${2*(a+2)}`,`2/${a+2}`,`1/${a+2}`],L('Con denominadores iguales, suma los numeradores.','With equal denominators, add the numerators.'));
- case 6:return numeric(L(`${b} cuadernos cuestan $${a*b}. ¿Cuánto cuesta uno?`,`${b} notebooks cost $${a*b}. How many dollars does one cost?`),a,L('Divide el costo entre la cantidad.','Divide the cost by the quantity.'));
- case 7:return numeric(L(`¿Cuánto es el 25% de ${a*20}?`,`What is 25% of ${a*20}?`),a*5,L('25% es un cuarto: divide entre 4.','25% is one quarter: divide by 4.'));
- case 8:return numeric(`${b}x + ${a} = ${b*a+a}. x = ?`,a,L('Resta la constante y divide entre el coeficiente de x.','Subtract the constant and divide by the coefficient of x.'));
- case 9:return numeric(`f(x) = ${b}x − ${a}. f(${a}) = ?`,b*a-a,L('Sustituye x por el valor indicado.','Substitute the given value for x.'));
- case 10:return q(L(`x² = ${a*a}. ¿Cuáles son las soluciones reales?`,`x² = ${a*a}. What are the real solutions?`),`x = ±${a}`,[`x = ${a}`,`x = ±${a*a}`,`x = 0`],L('Tanto la raíz positiva como la negativa tienen el mismo cuadrado.','The positive and negative roots have the same square.'));
- case 11:return numeric(`2^${b} × 2^${a} = 2^k. k = ?`,a+b,L('Al multiplicar potencias de igual base, suma exponentes.','When multiplying powers with the same base, add exponents.'));
- case 12:return numeric(L(`f(x) = x². ¿Cuánto vale f′(${a})?`,`f(x) = x². What is f′(${a})?`),2*a,L('La derivada de x² es 2x. Sustituye el valor.','The derivative of x² is 2x. Substitute the value.'));
- default:throw new Error('Invalid grade');
- }
+ return mathProblem(g,index);
 }
+
+// Only the practice game requests a variant. Other callers retain the fixed questions.
+function makeMathRound(grade, visit) {
+  return Array.from({length: 5}, (_, i) => mathProblem(grade, i, visit % 4));
+}
+
+function mathProblem(g, i, variant = null) {
+  const practice = variant !== null;
+  const v = variant ?? 0;
+  const a = practice ? (g===10 ? 2 + 2*i + [0,1,4,5][v] : 2 + i + v) : i % 5 + 2;
+  const b = practice ? 2 + i : i % 3 + 2;
+  const solved = (item, why) => ({...item, explanation: L('¡Bien! ', 'Great! ') + why});
+  const number = (text, value, hint, why) => solved(numeric(text, value, hint), why);
+  switch (g) {
+    case -1: {
+      const shape = ['★','●','▲','■'][v];
+      const count = i % 5 + 1;
+      return number((shape+' ').repeat(count)+'\n'+L('¿Cuántas figuras ves?', 'How many shapes do you see?'),
+        count, L('Señala cada figura una sola vez.', 'Point to each shape once.'),
+        Array.from({length:count}, (_,k)=>k+1).join(' · '));
+    }
+    case 0: {
+      const left = practice ? i + 1 : b;
+      const right = practice ? 1 + (v + Math.floor(i/2)) % 4 : 1;
+      return number('★'.repeat(left)+' + '+'★'.repeat(right)+'\n'+L('¿Cuántas hay en total?', 'How many altogether?'),
+        left+right, L('Cuenta los dos grupos juntos.', 'Count both groups together.'),
+        `${left} + ${right} = ${left+right}`);
+    }
+    case 1:
+    case 2: {
+      const x = g===1 ? a+4 : 10*a+b;
+      const y = g===1 ? b : 10*b+a;
+      const units = x%10 + y%10;
+      return number(`${x} + ${y} = ?`, x+y,
+        g===1 ? L(`Cuenta ${y} pasos desde ${x}.`,`Count up ${y} from ${x}.`) :
+          L('Suma las unidades y después las decenas.', 'Add the ones and then the tens.'),
+        g===1 ? Array.from({length:y+1}, (_,k)=>x+k).join(' → ') :
+          `${x%10} + ${y%10} = ${units}. ${x+y-units} + ${units} = ${x+y}.`);
+    }
+    case 3:
+      return number(`${a} × ${b} = ?`, a*b, L(`Suma ${a}, ${b} veces.`,`Add ${a}, ${b} times.`),
+        Array(b).fill(a).join(' + ')+ ' = '+a*b);
+    case 4:
+      return number(`${a*b} ÷ ${b} = ?`, a, L(`¿Qué número multiplicado por ${b} da ${a*b}?`,`What number times ${b} equals ${a*b}?`),
+        `${a} × ${b} = ${a*b}`);
+    case 5: {
+      const d = a+2, top = practice ? i+1 : 1;
+      return solved(q(`${top}/${d} + 2/${d} = ?`,`${top+2}/${d}`,
+        [`${top+1}/${d}`,`${top}/${d}`,`${top+3}/${d}`],
+        L('Suma los numeradores. Conserva el denominador.', 'Add the numerators. Keep the denominator.')),
+        `(${top} + 2)/${d} = ${top+2}/${d}`);
+    }
+    case 6:
+      return number(L(`${b} cuadernos cuestan $${a*b}. ¿Cuánto cuesta uno?`,`${b} notebooks cost $${a*b}. How many dollars does one cost?`),
+        a, L('Divide el costo entre la cantidad.', 'Divide the cost by the quantity.'), `$${a*b} ÷ ${b} = $${a}`);
+    case 7: {
+      const pct = practice ? [50,25,10,20,75][i] : 25;
+      const total = a*20;
+      return number(L(`¿Cuánto es el ${pct}% de ${total}?`,`What is ${pct}% of ${total}?`),
+        pct*total/100, L(`Multiplica por ${pct} y divide entre 100.`,`Multiply by ${pct} and divide by 100.`),
+        `${total} × ${pct} ÷ 100 = ${pct*total/100}`);
+    }
+    case 8:
+      return number(`${b}x + ${a} = ${b*a+a}. x = ?`, a,
+        L(`Resta ${a} a ambos lados. Luego divide entre ${b}.`,`Subtract ${a} from both sides. Then divide by ${b}.`),
+        `x = (${b*a+a} − ${a}) ÷ ${b} = ${a}`);
+    case 9:
+      return number(`f(x) = ${b}x − ${a}. f(${a}) = ?`, b*a-a,
+        L(`Sustituye x por ${a}.`,`Replace x with ${a}.`), `${b} × ${a} − ${a} = ${b*a-a}`);
+    case 10:
+      return solved(q(L(`x² = ${a*a}. ¿Cuáles son las soluciones reales?`,`x² = ${a*a}. What are the real solutions?`),
+        `x = ±${a}`, [`x = ${a}`,`x = ±${a*a}`,'x = 0'],
+        L('Busca las dos raíces, positiva y negativa.', 'Find both roots, positive and negative.')),
+        `(−${a})² = ${a}² = ${a*a}`);
+    case 11:
+      return number(`2^${b} × 2^${a} = 2^k. k = ?`, a+b,
+        L('Al multiplicar potencias de igual base, suma exponentes.', 'When multiplying powers with the same base, add exponents.'),
+        `k = ${b} + ${a} = ${a+b}`);
+    case 12: {
+      const c = practice ? i+1 : 1;
+      return number(`f(x) = ${c===1?'':c}x². f′(${a}) = ?`,2*c*a,
+        L('Usa la regla de la potencia. La derivada de cx² es 2cx.', 'Use the power rule. The derivative of cx² is 2cx.'),
+        `f′(x) = ${2*c}x. f′(${a}) = ${2*c} × ${a} = ${2*c*a}`);
+    }
+    default: throw new Error('Invalid grade');
+  }
+}
+
 function numeric(text,answer,hint){return q(text,answer,[answer+1,answer+2,Math.max(0,answer-1)],hint);}
