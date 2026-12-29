@@ -24,35 +24,69 @@ const stageNames = [
   ['Aprender','Learn'], ['Practicar','Practice'], ['Aplicar','Apply'],
   ['Dominar','Master'], ['Evaluación final','Final check']
 ];
-function mathRecord(data) {
-  const r = data.mathPath?.[data.grade];
+function progressKey(data,skill) {
+  return skill ? data.grade + '/' + skill : data.grade;
+}
+function mathRecord(data,skill) {
+  const r = data.mathPath?.[progressKey(data,skill)];
   return {
     level: Number.isInteger(r?.level) && r.level>=1 && r.level<=5 ? r.level : 1,
     visit: Number.isSafeInteger(r?.visit) && r.visit>=0 ? r.visit : 0,
     best: Number.isInteger(r?.best) && r.best>=0 && r.best<=5 ? r.best : 0
   };
 }
-function completeMath(data, level, score) {
-  const record = mathRecord(data);
+function completeMath(data, level, score, skill) {
+  const record = mathRecord(data,skill);
   record.visit++;
   if (level===5) record.best = Math.max(record.best,score);
   else if (record.level===level) record.level++;
-  data.mathPath = {...data.mathPath, [data.grade]:record};
+  data.mathPath = {...data.mathPath, [progressKey(data,skill)]:record};
   return record;
 }
 
-let stage, independent, assisted;
+let stage, independent, assisted, activeSkill='';
+function topicName(id) {
+  return L(...(id ? skillLabels[id] : mathTopics[saved.grade+1]));
+}
+function renderMathMap(reset=false) {
+  const map=$('math-map');
+  if(!map)return;
+  const skills=['',...mathMap[saved.grade+1]];
+  if(reset || !skills.includes(activeSkill)) activeSkill='';
+  const legend=document.createElement('legend');
+  legend.textContent=L('Elige un tema','Choose a topic');
+  map.replaceChildren(legend);
+  for(const id of skills) {
+    const record=mathRecord(saved,id);
+    const label=document.createElement('label');
+    const input=document.createElement('input');
+    input.type='radio';
+    input.name='math-topic';
+    input.value=id;
+    input.checked=id===activeSkill;
+    input.onchange=()=>{activeSkill=id;};
+    const name=document.createElement('span');
+    name.textContent=topicName(id);
+    const status=document.createElement('small');
+    status.textContent=record.best>=4?L('✓ Dominado','✓ Mastered'):
+      record.level===5?L('Evaluación','Final check'):L('Nivel ','Level ')+record.level;
+    label.append(input,name,status);
+    map.append(label);
+  }
+}
+$('grade').addEventListener('change',()=>renderMathMap(true));
+$('language').addEventListener('change',()=>renderMathMap());
 function start(selected, requested) {
   stopVoice();
   game=selected;
   step=roundStars=independent=0;
   const math = game==='math';
-  const record = mathRecord(saved);
+  const record = mathRecord(saved,activeSkill);
   stage = math ? requested || record.level : 0;
-  questions = math ? levelQuestions(saved.grade,stage,record.visit)
+  questions = math ? skillRound(saved.grade,activeSkill,stage,record.visit)
     : shuffle(Array.from({length:5},(_,i)=>makeQuestion(game,saved.grade,i)));
   $('game-title').textContent=T(names[game]);
-  $('game-category').textContent=gradeName(saved.grade)+(math?' · '+L(...mathTopics[saved.grade+1]):'');
+  $('game-category').textContent=gradeName(saved.grade)+(math?' · '+topicName(activeSkill):'');
   $('math-stage').hidden=!math;
   if(math) document.getElementById('question').setAttribute('aria-describedby','math-guidance');
   else document.getElementById('question').removeAttribute('aria-describedby');
@@ -94,7 +128,8 @@ $('next').onclick=()=>{
   $('review-stage').hidden=!stage;
   $('again').textContent=L('Otra ronda','Play again');
   if(stage){
-    const record=completeMath(saved,stage,independent);
+    const record=completeMath(saved,stage,independent,activeSkill);
+    renderMathMap();
     if(stage===5){
       message+=' '+L(`Sin ayuda al primer intento: ${independent}/5. Mejor resultado: ${record.best}/5.`,
         `First try without help: ${independent}/5. Best: ${record.best}/5.`);

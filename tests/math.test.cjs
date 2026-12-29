@@ -88,7 +88,7 @@ test('All five stages have five distinct, solvable challenges in both languages'
 });
 
 const app=read('app.js');
-vm.runInContext(app.slice(app.indexOf('function mathRecord'),app.indexOf('let stage,')),ctx);
+vm.runInContext(app.slice(app.indexOf('function progressKey'),app.indexOf('let stage,')),ctx);
 test('Progress follows each player and grade, keeping the best check through review',()=>{
   const a={grade:3,stars:8}, b={grade:3};
   for(let n=1;n<=4;n++) assert.equal(ctx.completeMath(a,n,0).level,n+1);
@@ -102,4 +102,50 @@ test('Progress follows each player and grade, keeping the best check through rev
   a.grade=3;
   assert.equal(ctx.mathRecord(a).best,4);
   assert.equal(a.stars,8);
+});
+
+test('Three skills per grade, all stages bilingual and answers independently checked',()=>{
+ const map=vm.runInContext('mathMap',ctx);
+ assert.equal(map.length,14);
+ for(let g=-1;g<=12;g++) {
+   assert.equal(new Set(map[g+1]).size,2);
+   for (const id of map[g+1]) for(let v=0;v<4;v++) for(let stage=1;stage<=5;stage++) {
+     for (const lang of ['es','en']) {
+       ctx.language=lang;
+       const items=ctx.skillRound(g,id,stage,v);
+       assert.equal(new Set(items.map(q=>q.text)).size,5,id);
+       items.forEach((item,i)=>{
+         const b=i+2,a=b+v,x=g===0?i+1:g===1?a+8:10*a+b;
+         const inverse=stage===4 || (stage===5 && (i===2||i===4));
+         const pct=[10,20,25,50,75][i], w=g===5?a+10:a;
+         const dot=item.text.split('\n');
+         const values={
+           more:[dot[0].length>dot[1]?.length?'★':'●',dot[0].length<dot[1]?.length?'★':'●'],
+           next:[1+(i+v)%5,(i+v)%5],take:[x-(g===0?1+v%x:g===1?b:10+i),x],
+           tens:[(g===1?a:a+10)*10+b,g===1?a:a+10],share:[a,a*b],
+           area:[w*b,w],product:[(10*a+3)*b,10*a+3],border:[2*a+2*b,a],
+           volume:[3*a*b,a],triangle:[a*b,2*a],temperature:[b,2*b+v],
+           sale:[a*20-a*pct/5,pct],slope:[a,a*b+1],square:[g===10?a+10:a,(g===10?a+10:a)**2],
+           linear:[(g===9?1:10)+(b+1)*a,b+1],growth:[(g===12?3:2)**a,a],
+           log:[a,2**a],integral:[a*a,a]
+         };
+         assert.equal(item.answer,String(values[id][Number(inverse)]),item.text);
+         assert(item.choices.includes(item.answer));
+         assert.equal(item.choices.length,new Set(item.choices).size);
+         assert(item.hint && item.explanation);
+         assert.doesNotMatch(JSON.stringify(item),/undefined|NaN/);
+       });
+     }
+   }
+ }
+});
+
+test('New topics keep existing grade records and separate repeated skills by grade',()=>{
+ const data={grade:3,mathPath:{3:{level:4,visit:3,best:0}}};
+ ctx.completeMath(data,1,4,'area');
+ assert.equal(ctx.mathRecord(data,'area').level,2);
+ assert.equal(ctx.mathRecord(data,'share').level,1);
+ assert.equal(ctx.mathRecord(data).level,4);
+ data.grade=5;
+ assert.equal(ctx.mathRecord(data,'area').level,1);
 });

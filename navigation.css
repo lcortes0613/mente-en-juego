@@ -709,3 +709,17 @@ body :is(a, button, select, input, summary, textarea):focus-visible {
   background:white;
   font:inherit;
 }
+
+#math-map { margin: .65rem 0 1rem; padding: 0; min-width: 0; border: 0; }
+#math-map legend { font-weight: 750; margin-bottom: .3rem; }
+#math-map label {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+  min-height: 46px; margin: .3rem 0; padding: .55rem .65rem;
+  background: white; border: 2px solid #d5dceb; border-radius: 14px;
+  color: #243655; font-size: .95rem; cursor: pointer;
+}
+#math-map input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #5238b9; }
+#math-map span { flex: 1 1 7rem; overflow-wrap:anywhere; font-weight: 700; }
+#math-map small { color: #354772; font-weight: 650; }
+#math-map label:has(:checked) { background: #f1efff; border-color: #6750c6; }
+#math-map label:focus-within { outline: 3px solid #125cac; outline-offset: 2px; }

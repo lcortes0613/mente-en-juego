@@ -251,3 +251,135 @@ function levelQuestions(g, level, visit) {
     }
   });
 }
+
+// Stable skill IDs keep progress independent of order and translation.
+const mathMap = [
+  ['more','next'], ['more','take'], ['take','tens'], ['take','tens'],
+  ['share','area'], ['product','border'], ['volume','area'],
+  ['triangle','temperature'], ['temperature','sale'], ['slope','square'],
+  ['slope','linear'], ['square','linear'], ['growth','log'], ['growth','integral']
+];
+const skillLabels = {
+  more:['Comparar grupos','Compare groups'], next:['Uno más','One more'],
+  take:['Restar','Subtraction'], tens:['Decenas y unidades','Tens and ones'],
+  share:['Repartir por igual','Equal sharing'], area:['Área de rectángulos','Rectangle area'],
+  product:['Multiplicar por una cifra','Multiply by one digit'], border:['Perímetro','Perimeter'],
+  volume:['Volumen','Volume'], triangle:['Área de triángulos','Triangle area'],
+  temperature:['Enteros y temperatura','Integers and temperature'], sale:['Precio con descuento','Sale price'],
+  slope:['Pendiente','Slope'], square:['Raíces cuadradas','Square roots'],
+  linear:['Sucesiones aritméticas','Arithmetic sequences'], growth:['Crecimiento exponencial','Exponential growth'],
+  log:['Logaritmos','Logarithms'], integral:['Integrales definidas','Definite integrals']
+};
+
+function skillRound(g,skill,stage,visit) {
+  if (!skill) return levelQuestions(g,stage,visit);
+  const v=visit%4;
+  return Array.from({length:5},(_,i)=>{
+    const mode=stage===5?[2,3,4,3,4][i]:stage;
+    const inverse=mode===4;
+    const a=i+2+v, b=i+2;
+    // Choose between a direct question, an application and its inverse.
+    function ask(direct,story,reverse,value,unknown,hint,back,proof) {
+      const n=inverse?unknown:value;
+      const text= inverse?reverse:mode===3?story:direct;
+      const prompt=Array.isArray(text)?L(...text):text;
+      const item=q(prompt,n,[n+1,n>1?n-1:n+3,n+2],L(...(inverse?back:hint)));
+      item.explanation=L('¡Bien! ','Great! ')+proof;
+      return item;
+    }
+    switch(skill) {
+      case 'more': {
+        const size=g<0?5:8;
+        const x=1+(i+v)%size,y=1+(i+v+1+v%3)%size;
+        const row='★'.repeat(x)+'\n'+'●'.repeat(y);
+        const question=inverse?L('¿Qué grupo tiene menos?','Which group has fewer?'):
+          mode===3?L('¿De cuál hay más para repartir?','Which has more to share?'):
+          L('¿Qué grupo tiene más?','Which group has more?');
+        const answer=(x>y)!==inverse?'★':'●';
+        return {...q(row+'\n'+question,answer,[answer==='★'?'●':'★'],L('Forma parejas. Mira qué sobra.','Make pairs. See what is left.')),
+          explanation:`★ = ${x} · ● = ${y}`};
+      }
+      case 'next': {
+        const n=(i+v)%5, dots='★'.repeat(n)||'0';
+        return ask(`${dots} + ★ = ?`,[ `Tienes ${n} estrellas. Ganas una. ¿Cuántas hay?`,`You have ${n} stars. You earn one. How many now?`],
+          `? + ★ = ${n+1}`,n+1,n,['Cuenta una más.','Count one more.'],['Cuenta una menos.','Count one less.'],`${n} + 1 = ${n+1}`);
+      }
+      case 'take': {
+        const x=g===0?i+1:g===1?a+8:10*a+b, y=g===0?1+v%x:g===1?b:10+i;
+        return ask(g===0?'★'.repeat(x)+' − '+'★'.repeat(y)+' = ?':`${x} − ${y} = ?`,
+          [`Hay ${x} aves. Se van ${y}. ¿Cuántas quedan?`,`There are ${x} birds. ${y} fly away. How many remain?`],
+          `? − ${y} = ${x-y}`,x-y,x,['Cuenta hacia atrás.','Count back.'],['Suma las que se fueron.','Add back those that left.'],`${x} − ${y} = ${x-y}`);
+      }
+      case 'tens': {
+        const x=g===1?a:10+a, n=x*10+b;
+        return ask([`${x} decenas y ${b} unidades`,`${x} tens and ${b} ones`],
+          [`${x} bolsas de 10 y ${b} fichas sueltas. ¿Cuántas fichas?`,`${x} bags of 10 and ${b} loose tokens. How many tokens?`],
+          `? × 10 + ${b} = ${n}`,n,x,['Cada decena vale 10.','Each ten is worth 10.'],['Quita las unidades y divide entre 10.','Remove the ones and divide by 10.'],`${10*x} + ${b} = ${n}`);
+      }
+      case 'share':
+        return ask(`${a*b} ÷ ${b} = ?`,[`Reparte ${a*b} uvas entre ${b} niños por igual. ¿Cuántas por niño?`,`Share ${a*b} grapes equally among ${b} children. How many each?`],
+          `? ÷ ${b} = ${a}`,a,a*b,['Forma grupos iguales.','Make equal groups.'],['Multiplica.','Multiply.'],`${a} × ${b} = ${a*b}`);
+      case 'product': {
+        const x=a*10+3;
+        return ask(`${x} × ${b} = ?`,[`${b} cajas de ${x} libros. ¿Cuántos libros?`,`${b} boxes of ${x} books. How many books?`],
+          `? × ${b} = ${x*b}`,x*b,x,['Multiplica decenas y unidades.','Multiply tens and ones.'],['Divide el total.','Divide the total.'],`${10*a*b} + ${3*b} = ${x*b}`);
+      }
+      case 'area': case 'triangle': case 'volume': case 'border': {
+        const x=skill==='triangle'?2*a:g===5&&skill==='area'?a+10:a;
+        const [shape,unit,formula,n,proof]={
+          area:[L('Rectángulo','Rectangle'),'cm²','A = b × h',x*b,`${x} × ${b}`],
+          triangle:[L('Triángulo (base × altura)','Triangle (base × height)'),'cm²','A = b × h ÷ 2',x*b/2,`${x} × ${b} ÷ 2`],
+          volume:[L('Prisma rectangular','Rectangular prism'),'cm³','V = l × w × h',x*b*3,`${x} × ${b} × 3`],
+          border:[L('Rectángulo','Rectangle'),'cm','P = 2(a + b)',2*(x+b),`2 × (${x} + ${b})`]
+        }[skill];
+        const dims=' × '+b+(skill==='volume'?' × 3':'');
+        const goal={area:['área','area'],triangle:['área','area'],border:['perímetro','perimeter'],volume:['volumen','volume']}[skill];
+        const obj={area:['alfombra','rug'],triangle:['bandera','flag'],border:['foto','photo'],volume:['caja','box']}[skill];
+        const label=L(...goal);
+        return ask(`${shape} · ${x}${dims} cm. ${label} = ? ${unit}`,
+          [`${shape} · Una ${obj[0]} mide ${x}${dims} cm. ¿Cuál es su ${label} en ${unit}?`,`${shape} · A ${obj[1]} measures ${x}${dims} cm. Find its ${label} in ${unit}.`],
+          `${shape} · ?${dims} cm. ${label} = ${n} ${unit}`,n,x,[formula,formula],[formula,formula],`${proof} = ${n} ${unit}`);
+      }
+      case 'temperature': {
+        const x=2*b+v;
+        return ask(`−${a} + ${x} = ?`,[`A −${a} °C sube ${x} °C. ¿Temperatura final?`,`It is −${a} °C and warms by ${x} °C. Final temperature?`],
+          `−${a} + ? = ${x-a}`,x-a,x,['Avanza a la derecha desde el negativo.','Move right from the negative number.'],['Suma la distancia hasta cero.','Include the distance to zero.'],`−${a} + ${x} = ${x-a}`);
+      }
+      case 'sale': {
+        const pct=[10,20,25,50,75][i], x=a*20,n=x*(100-pct)/100;
+        return ask([`$${x} menos ${pct}%. ¿Precio final?`,`$${x} minus ${pct}%. Final price?`],
+          [`Una mochila de $${x} tiene ${pct}% de descuento. ¿Cuánto pagas?`,`A $${x} backpack is ${pct}% off. How much do you pay?`],
+          `$${x} − ?% × $${x} = $${n}`,n,pct,['Calcula el porcentaje que pagas.','Find the percentage you pay.'],['Divide el ahorro entre el precio inicial.','Divide savings by original price.'],`${x} × ${100-pct}/100 = ${n}`);
+      }
+      case 'slope': {
+        const y=a*b+1;
+        return ask([`Pendiente entre (1, 1) y (${b+1}, ${y})`,`Slope through (1, 1) and (${b+1}, ${y})`],
+          [`Una rampa sube ${a*b} cm en ${b} cm horizontales. ¿Pendiente?`,`A ramp rises ${a*b} cm over ${b} horizontal cm. Slope?`],
+          `(1, 1), (${b+1}, ?) · m = ${a}`,a,y,['Divide el cambio vertical entre el horizontal.','Divide rise by run.'],['Multiplica la pendiente por el avance y suma 1.','Multiply slope by run and add 1.'],`(${y} − 1) ÷ ${b} = ${a}`);
+      }
+      case 'square': {
+        const x=g===10?a+10:a;
+        return ask(`√${x*x} = ?`,[`Cuadrado de ${x*x} cm². ¿Lado en cm?`,`Square of area ${x*x} cm². Side in cm?`],
+          `√? = ${x}`,x,x*x,['Busca dos factores iguales.','Find equal factors.'],['Eleva al cuadrado.','Square the number.'],`${x} × ${x} = ${x*x}`);
+      }
+      case 'linear': {
+        const x=g===9?1:10, steps=b+1, n=x+a*steps;
+        return ask(`${x}, ${x+a}, ${x+2*a}, …  a₁ = ${x}, a(${steps+1}) = ?`,
+          [`Ahorras $${a} por semana. Empiezas con $${x}. ¿Total tras ${steps} semanas?`,`Save $${a} each week starting with $${x}. Total after ${steps} weeks?`],
+          `${x} + ? × ${a} = ${n}`,n,steps,['Suma la diferencia por cada paso.','Add the difference each step.'],['Resta el inicio y divide.','Subtract the start and divide.'],`${x} + ${steps} × ${a} = ${n}`);
+      }
+      case 'growth': case 'log': {
+        const base=skill==='growth'&&g===12?3:2, n=base**a, logarithm=skill==='log';
+        const direct=logarithm?`log₂(${n}) = ?`:`${base}^${a} = ?`;
+        const story=logarithm?[`Desde 1, ¿cuántas duplicaciones producen ${n}?`,`Starting at 1, how many doublings reach ${n}?`]:
+          [`Un punto se convierte en ${base} por paso. Desde 1, ¿cuántos hay tras ${a} pasos?`,`Each dot becomes ${base} per step. Starting at 1, how many after ${a} steps?`];
+        return ask(direct,story,logarithm?`log₂(?) = ${a}`:`${base}^? = ${n}`,logarithm?a:n,logarithm?n:a,
+          ['Multiplica la base repetidamente.','Multiply by the base repeatedly.'],['Relaciona potencia y exponente.','Connect the power and exponent.'],`${base}^${a} = ${n}`);
+      }
+      case 'integral':
+        return ask(`∫ [0, ${a}] 2x dx = ?`,[`Velocidad 2t m/s. ¿Metros recorridos de 0 a ${a} s?`,`Speed is 2t m/s. Meters traveled from 0 to ${a} s?`],
+          `∫ [0, k] 2x dx = ${a*a}. k > 0. k = ?`,a*a,a,['Una primitiva es x².','An antiderivative is x².'],['Busca la raíz positiva.','Find the positive root.'],`${a}² − 0² = ${a*a}`);
+      default: throw new Error('Unknown math skill');
+    }
+  });
+}

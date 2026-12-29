@@ -192,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     D("grade").value = String(saved.grade);
     applyGrade(saved.grade);
+    renderMathMap(true);
     focusMode();
     updateStats();
   }
