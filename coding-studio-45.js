@@ -32,8 +32,9 @@ const projects=[
 ['js',7,'reward cambia los puntos de cada objeto.','reward changes the points for each item.','reward: 1','reward: 2','reward: 3']]}
 ];
 let d,root,db,p,m,tab,step,editor,status,output,frame,canvas,ctx,worker,timer,timeout,seq=0,raf=0,ops=[],playing=null,live=true,held=new Set();
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return {}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && recordObject(row.projects) && recordObject(row.finished));
+function load(){return progressStore.data}
+function save(){return progressStore.save()}
 function data(){return db[P()]||(db[P()]={projects:{},finished:{}})}
 function stop(){seq++;clearTimeout(timer);clearTimeout(timeout);if(worker){worker.terminate();worker=null}cancelAnimationFrame(raf);playing=null;held.clear()}
 function msg(s){if(status)status.textContent=s}

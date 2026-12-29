@@ -27,10 +27,11 @@ lesson('free','html',pair('Tu propio sitio','Your own website'),pair('Combina tu
 const tracks=[['all','🌆','Todas','All'],['blocks','🧩','Bloques','Blocks'],['html','🌐','HTML','HTML'],['css','🎨','CSS','CSS'],['js','⚡','JavaScript','JavaScript'],['python','🐍','Python','Python']];
 const blocks=[['one','1','console.log(1);'],['two','2','console.log(2);'],['three','3','console.log(3);'],['repeat','Repeat 3','for (let i=0;i<3;i++) console.log("★");']];
 function profile(){try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'null')?.active||'original'}catch{return 'original'}}
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && recordObject(row.done) && recordObject(row.drafts) && recordObject(row.blocks));
+function load(){return progressStore.data}
 let store=load(), activeProfile='', selected='html1', filter='all', dialog, area, editor, output, feedback, preview, worker, timeout, liveTimer, generation=0;
 function data(){const p=profile();return store[p]||(store[p]={done:{},drafts:{},blocks:{}})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch{if(feedback)feedback.textContent=t('No se pudo guardar en este dispositivo.','Could not save on this device.')}}
+function save(){return progressStore.save()}
 function element(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function button(parent,label,fn,cls){const b=element('button',label,cls||'cc-btn');b.type='button';b.addEventListener('click',fn);parent.append(b);return b}
 function stop(){generation++;if(worker){worker.terminate();worker=null}clearTimeout(timeout);clearTimeout(liveTimer)}

@@ -93,6 +93,55 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server, sync_play
     other.locator('textarea').first.fill('stale note')
     other.wait_for_selector('.save-warning')
     assert 'new note' in page.evaluate("localStorage.getItem('mente-learning-v31')")
+    # A new, isolated browser context contains only synthetic test records.
+    isolated=browser.new_context(viewport={'width':390,'height':360},reduced_motion='reduce')
+    test=isolated.new_page()
+    test.on('pageerror',lambda e:errors.append(str(e)))
+    test.set_default_timeout(5000)
+    test.goto(root+'materias/')
+    for lang in ['en','es']:
+        test.select_option('#language',lang)
+        for subject in ['math','words','logic','science']:
+            test.click('#'+subject+'-suggest')
+            test.locator('#placement .answers button').last.click()
+            assert test.evaluate("""()=>{
+              const box=document.querySelector('#placement').getBoundingClientRect();
+              const title=document.querySelector('#placement-title').getBoundingClientRect();
+              return title.top>=box.top && title.bottom<=box.bottom;
+            }""")
+            test.keyboard.press('Escape')
+    test.evaluate("localStorage.setItem('mente-profiles-v3','damaged')")
+    test.reload()
+    test.on('dialog',lambda d:d.accept())
+    with test.expect_navigation():
+        test.get_by_text('Empezar de nuevo sin copia').click()
+    assert test.evaluate("""()=>Object.values(localStorage).includes('damaged') &&
+         JSON.parse(localStorage.getItem('mente-profiles-v3')).active.startsWith('fresh-')""")
+    test.goto(root+'familias/')
+    test.set_viewport_size({'width':390,'height':844})
+    test.select_option('#language','en')
+    test.click('.about summary')
+    test.evaluate("""()=>{
+      localStorage.setItem('mente-creative32-test','[]');
+      localStorage.setItem('mente-game-center-44','{}');
+      localStorage.setItem('mente-unrelated','keep');
+      localStorage.setItem('other-site','keep');
+    }""")
+    before=test.evaluate('JSON.stringify(localStorage)')
+    test.click('#erase-local')
+    test.fill('#erase-dialog input','BORRAR')
+    assert test.is_disabled('#confirm-erase')
+    test.keyboard.press('Escape')
+    assert before==test.evaluate('JSON.stringify(localStorage)')
+    test.click('#erase-local')
+    test.fill('#erase-dialog input','DELETE')
+    test.click('#confirm-erase')
+    test.get_by_text('Local data deleted').wait_for()
+    assert test.evaluate('({...localStorage})')=={'other-site':'keep','mente-unrelated':'keep'}
+    with test.expect_navigation():
+        test.get_by_text('Start fresh',exact=True).click()
+    assert test.inner_text('#stars')=='0'
+    isolated.close()
     assert not errors,errors
     browser.close()
     server.shutdown()

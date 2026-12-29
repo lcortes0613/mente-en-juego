@@ -64,8 +64,9 @@ const boxes={head:[89,8,72,74],chest:[83,84,84,75],abdomen:[85,160,80,74],arms:[
 let d,body,system='bones',region='head',view='front',previous=null,voice=null;
 const KEY='mente-anatomy-45';
 function profile(){try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}}
-function get(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return {}}}
-function visit(){const a=get(),p=profile();a[p] ||= {};a[p][system+':'+region]=true;try{localStorage.setItem(KEY,JSON.stringify(a))}catch{}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && Object.values(row).every(flag=>flag===true));
+function get(){return progressStore.data}
+function visit(){const a=get(),p=profile();a[p] ||= {};a[p][system+':'+region]=true;progressStore.save()}
 function speak(s){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();voice=new SpeechSynthesisUtterance(s);voice.lang=T('es-US','en-US');voice.rate=.85;window.speechSynthesis.speak(voice)}
 function open(old){previous=typeof old==='function'?old:previous;if(!d){d=N('dialog',null,'ha45-dialog');d.setAttribute('aria-label','Anatomy explorer');document.body.append(d);d.addEventListener('close',()=>window.speechSynthesis?.cancel());document.getElementById('language')?.addEventListener('change',()=>{if(d.open)render()})}render();if(!d.open)d.showModal()}
 function render(){window.speechSynthesis?.cancel();visit();d.replaceChildren();const head=N('header',null,'ha45-head');const h=N('div');h.append(N('small','HEALTH ACADEMY • 4.5'),N('h2',T('🧬 Explora el cuerpo humano','🧬 Explore the human body')));head.append(h);B(head,T('Salir ×','Exit ×'),()=>d.close());d.append(head);body=N('section',null,'ha45-body');d.append(body);const count=Object.keys(get()[profile()]||{}).length;body.append(N('p',T('Elige una capa y toca una región. Ilustración simplificada, no a escala.','Choose a layer and tap a region. Simplified illustration, not to scale.')),N('small',T('Descubrimientos: ','Discoveries: ')+count+'/36'));const progress=N('progress');progress.max=36;progress.value=count;body.append(progress);

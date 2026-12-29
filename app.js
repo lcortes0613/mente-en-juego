@@ -148,7 +148,8 @@ function suggestTrack(subject, select) {
       }
       actions.append(control(L('No sé','I don’t know'),()=>respond(false),'text-button'));
     }
-    prompt.focus();
+    prompt.focus({preventScroll:true});
+    dialog.scrollTop=0;
   }
   dialog.showModal();
   draw();

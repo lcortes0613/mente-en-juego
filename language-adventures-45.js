@@ -33,8 +33,9 @@ S('How might a reader interpret the recurring image of a closed door?','¿Cómo 
 S('Offer a concise interpretation without overstating your certainty.','Ofrece una interpretación concisa sin exagerar tu certeza.','The imagery appears to reinforce the tension between appearance and reality.','Las imágenes parecen reforzar la tensión entre apariencia y realidad.','The imagery proves every possible theory.','Las imágenes prueban todas las teorías posibles.','The story has no words.','La historia no tiene palabras.','Excellent. The audience can consider other readings too.','Excelente. El público también puede considerar otras lecturas.','Appears to signals an evidence-based interpretation.','Parece señala una interpretación basada en indicios.')]}
 ];
 let d,root,target='en',episode,index=0,phase='question',db={},audio=false,voiceToken=0,old;
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return {}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && recordObject(row.done) && typeof row.target==="string");
+function load(){return progressStore.data}
+function save(){return progressStore.save()}
 function record(){return db[P()]||(db[P()]={target:'en',done:{}})}
 const word=x=>x[target==='es'?1:0], other=x=>x[target==='es'?0:1];
 function quiet(){voiceToken++;if(window.speechSynthesis)window.speechSynthesis.cancel();audio=false}

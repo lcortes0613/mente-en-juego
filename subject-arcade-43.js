@@ -15,8 +15,9 @@ let dialog,main,info,msg,footer,subject,record,db,scope,epoch=0,raf=0,keys=null,
 const original=window.openSubjectWorld42;
 const cap=()=>Math.min(10,record.level);
 const count=()=>Math.min(5,2+Math.ceil(cap()/3));
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && Number.isSafeInteger(row.level) && Number.isSafeInteger(row.total));
+function load(){return progressStore.data}
+function save(){return progressStore.save()}
 function stop(){epoch++;cancelAnimationFrame(raf);keys=null;locked=false;if(window.speechSynthesis)window.speechSynthesis.cancel()}
 function announce(s,ok=false){msg.textContent=s;msg.className='w43-status'+(ok?' w43-win':'')}
 function speech(s){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=T('es-US','en-US');u.rate=.83;window.speechSynthesis.speak(u)}

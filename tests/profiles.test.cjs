@@ -166,7 +166,7 @@ test("Only damaged records can be restored, after archiving the original",async(
 });
 
 test("Module snapshots reject corruption, stale tabs and unavailable locks",async()=>{
-  for(const name of ['mente-learning-v31','mente-worlds-42','mente-assessments-45']){
+  for(const name of ['mente-learning-v31','mente-worlds-42','mente-assessments-45','mente-coding-v41','mente-code-studio-45','mente-game-center-44','mente-arcade-worlds-43','mente-language-stories-45','mente-anatomy-45']){
     let raw=null;
     const db={getItem:()=>raw,setItem:(_,s)=>{raw=s;}};
     const open=locks=>context.moduleStore(name,context.recordObject,()=>db,locks,()=>{});
@@ -183,4 +183,28 @@ test("Module snapshots reject corruption, stale tabs and unavailable locks",asyn
       assert.equal(raw,invalid);
     }
   }
+});
+
+test('Erasure covers known stores and profile archives, never the whole origin',()=>{
+  const names=['mente-en-juego-v1','mente-profiles-v3','mente-profiles-v3-recovery-1234',
+    'mente-language','mente-learning-v31','mente-worlds-42','mente-arcade-worlds-43',
+    'mente-game-center-44','mente-coding-v41','mente-code-studio-45','mente-learning-45',
+    'mente-language-stories-45','mente-anatomy-45','mente-assessments-45',
+    'mente-creative32-abc','mente-creative32-xyz','unrelated','mente-other'];
+  const db={get length(){return names.length;},key:i=>names[i],removeItem:k=>names.splice(names.indexOf(k),1)};
+  assert.equal(context.eraseLocalData(db),true);
+  assert.deepEqual(names,['unrelated','mente-other']);
+});
+test('Portfolio arrays preserve their original format and reject stale saves',async()=>{
+  let raw='[]';
+  const db={getItem:()=>raw,setItem:(_,value)=>{raw=value;}};
+  const open=()=>context.moduleStore('mente-creative32-demo',context.recordObject,()=>db,null,()=>{},true);
+  const a=open(),b=open();
+  a.data.push({id:'art'});
+  assert(await a.save());
+  assert.equal(await b.save(),false);
+  assert.equal(raw,'[{"id":"art"}]');
+  raw='{}';
+  assert.equal(await open().save(),false);
+  assert.equal(raw,'{}');
 });

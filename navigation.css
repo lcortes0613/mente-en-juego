@@ -741,3 +741,24 @@ body :is(a, button, select, input, summary, textarea):focus-visible {
 #placement small { display:block; margin-top:1rem; color:#46435f; }
 #placement button:focus-visible { outline:3px solid #2754bd; outline-offset:3px; }
 #placement button { white-space:normal; overflow-wrap:anywhere; }
+
+#placement, #erase-dialog {
+  box-sizing:border-box;
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scroll-behavior:auto;
+}
+@media(max-height:500px){
+  #placement { padding:14px 18px; }
+  #placement h2 { margin:0 0 .4rem; font-size:1.2rem; }
+  #placement p, #placement .answers { margin:.45rem 0; }
+}
+#privacy-controls { margin-top:1.25rem; padding-top:1rem; border-top:1px solid #d0d1df; }
+#erase-local { color:#8a2439; background:white; border:1px solid #cfa4ae; }
+#erase-dialog { width:min(92vw,470px); }
+#erase-dialog input { display:block; box-sizing:border-box; width:100%; margin:.6rem 0 1rem; padding:.8rem; font:inherit; }
+#erase-dialog button { min-height:44px; margin:.25rem; white-space:normal; }
+#confirm-erase { color:white; background:#942541; border:0; border-radius:12px; padding:.8rem; }
+#confirm-erase:disabled { background:#e9e6ed; color:#62566a; }

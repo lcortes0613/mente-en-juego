@@ -22,10 +22,13 @@ document.addEventListener('click', async event=>{
   location.assign(destination);
 });
 
+// Serialize app writes and erasure under the profile lock across tabs.
+const progressLock='mente-profiles-v3';
+let profileCurrent=()=>true;
 // A module owns one snapshot. Refuse stale writes, including writes queued
 // while another tab holds the lock. Never replace an unreadable snapshot.
-function moduleStore(key, validEntry, storage=()=>localStorage, locks=navigator.locks, report=moduleWarning) {
-  let baseline, failed=false, data={};
+function moduleStore(key, validEntry, storage=()=>localStorage, locks=navigator.locks, report=moduleWarning, list=false) {
+  let baseline, failed=false, data=list?[]:{};
   function fail(reason) {
     if(!failed) report(key,reason);
     failed=true;
@@ -33,8 +36,8 @@ function moduleStore(key, validEntry, storage=()=>localStorage, locks=navigator.
   }
   try {
     baseline=storage().getItem(key);
-    const value=baseline===null ? {} : JSON.parse(baseline);
-    if(!recordObject(value) || !Object.values(value).every(validEntry)) fail('invalid');
+    const value=baseline===null ? data : JSON.parse(baseline);
+    if(!(list?Array.isArray(value):recordObject(value)) || !Object.values(value).every(validEntry)) fail('invalid');
     else data=value;
   } catch { fail('unreadable'); }
   async function save(){
@@ -43,12 +46,12 @@ function moduleStore(key, validEntry, storage=()=>localStorage, locks=navigator.
       const snapshot=JSON.stringify(data);
       function commit(){
         if(failed)return false;
-        if(storage().getItem(key)!==baseline)return fail('conflict');
+        if(!profileCurrent() || storage().getItem(key)!==baseline)return fail('conflict');
         if(snapshot!==baseline)storage().setItem(key,snapshot);
         baseline=snapshot;
         return true;
       }
-      return locks?.request ? await locks.request(key,commit) : commit();
+      return locks?.request ? await locks.request(progressLock,commit) : commit();
     } catch { return fail('unavailable'); }
   }
   return {data,save:()=>trackWrite(save())};
@@ -271,6 +274,16 @@ document.addEventListener("DOMContentLoaded", () => {
           'Restore failed. The current record is unchanged.');
         restore.disabled=false;
       },'soft');
+      btn(dialog,t('Empezar de nuevo sin copia','Start fresh without a backup'),async()=>{
+        if(!confirm(t('¿Crear un perfil vacío? Archivaremos el registro dañado en este navegador. No se recuperará el progreso anterior.',
+          'Create an empty profile? The damaged record will be archived in this browser. Earlier progress will not be restored.')))return;
+        const id='fresh-'+Date.now();
+        const fresh={active:id,players:[{id,name:'Player 1',avatar:'🦊',
+          data:{stars:0,rounds:0,grade:1,focus:false}}]};
+        if(await session.recover(JSON.stringify(fresh)))location.reload();
+        else feedback.textContent=t('No se pudo archivar. El registro sigue intacto.',
+          'Archive failed. The record is unchanged.');
+      },'soft');
       restore.disabled=true;
       input.onchange=()=>{restore.disabled=!input.files.length;};
     }
@@ -286,6 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
     saved,
     warning,
   );
+  profileCurrent=session.current;
   const store = session.store;
   window.addEventListener("storage", (event) => {
     if (event.key === session.key || event.key === null) session.current();
@@ -727,6 +741,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderDaily();
     renderRace();
   });
+  if(page==='familias')installErasure(session);
   loadPlayer();
   renderProfiles();
   renderDaily();
@@ -734,3 +749,97 @@ document.addEventListener("DOMContentLoaded", () => {
   if (session.fresh) persist();
   if (page === "inicio") setInterval(renderDaily, 60000);
 });
+
+// This origin may also host unrelated sites. Never use localStorage.clear().
+const localKeys=new Set([
+  'mente-en-juego-v1','mente-language','mente-profiles-v3','mente-learning-v31',
+  'mente-worlds-42','mente-arcade-worlds-43','mente-game-center-44',
+  'mente-coding-v41','mente-code-studio-45','mente-language-stories-45',
+  'mente-anatomy-45','mente-assessments-45','mente-learning-45'
+]);
+function appKeys(db){
+  const names=[];
+  for(let i=0;i<db.length;i++){
+    const name=db.key(i);
+    if(localKeys.has(name) || name?.startsWith('mente-creative32-') ||
+      /^mente-profiles-v3-recovery-\d+$/.test(name))names.push(name);
+  }
+  return names;
+}
+function eraseLocalData(db){
+  const names=appKeys(db);
+  // Invalidate other open tabs before removing activity data.
+  if(names.includes(progressLock))db.removeItem(progressLock);
+  for(const name of names)if(name!==progressLock)db.removeItem(name);
+  return appKeys(db).length===0;
+}
+function installErasure(session){
+  const root=document.getElementById('privacy-controls');
+  const trigger=document.createElement('button');
+  trigger.id='erase-local';
+  trigger.className='soft';
+  const translate=()=>trigger.textContent=L('Borrar todos los datos de este juego','Delete all data for this game');
+  translate();
+  document.getElementById('language').addEventListener('change',translate);
+  root.append(trigger);
+  trigger.onclick=()=>{
+    const dialog=document.createElement('dialog');
+    dialog.id='erase-dialog';
+    dialog.setAttribute('aria-labelledby','erase-title');
+    const title=document.createElement('h2');
+    title.id='erase-title';
+    title.textContent=L('¿Borrar todos los jugadores?','Delete all players?');
+    const description=document.createElement('p');
+    description.textContent=L(
+      'Se perderán todos los perfiles, el progreso, las notas, los proyectos, las preferencias y los archivos de recuperación de Mente en Juego en este navegador. No se borrarán los archivos descargados. Esta acción es irreversible.',
+      'All Mente en Juego profiles, progress, notes, projects, preferences and recovery archives in this browser will be lost. Downloaded files will remain. This cannot be undone.');
+    const word=L('BORRAR','DELETE');
+    const label=document.createElement('label');
+    label.textContent=L('Escribe BORRAR para confirmar','Type DELETE to confirm');
+    const input=document.createElement('input');
+    input.autocomplete='off';
+    label.append(input);
+    const cancel=document.createElement('button');
+    cancel.textContent=L('Cancelar','Cancel');
+    cancel.className='soft';
+    cancel.onclick=()=>dialog.close();
+    const submit=document.createElement('button');
+    submit.id='confirm-erase';
+    submit.textContent=L('Borrar definitivamente','Delete permanently');
+    submit.disabled=true;
+    input.oninput=()=>submit.disabled=input.value!==word;
+    submit.onclick=async()=>{
+      if(input.value!==word || submit.disabled)return;
+      submit.disabled=cancel.disabled=input.disabled=true;
+      dialog.oncancel=e=>e.preventDefault();
+      const erase=()=>session.current() && eraseLocalData(localStorage);
+      let ok=false;
+      try {
+        ok=navigator.locks?.request ? await navigator.locks.request(progressLock,erase) : erase();
+      } catch {}
+      if(!ok){
+        dialog.close();
+        const status=document.getElementById('save-status');
+        status.setAttribute('role','alert');
+        status.textContent=L('No se pudo completar el borrado. Recarga y revisa tus datos.',
+          'Deletion could not finish. Reload and check your data.');
+        status.scrollIntoView();
+        return;
+      }
+      // Avoid recreating a default profile until the user starts a new session.
+      profileCurrent=()=>false;
+      title.textContent=L('Datos locales eliminados','Local data deleted');
+      const restart=document.createElement('button');
+      restart.className='primary';
+      restart.textContent=L('Empezar de nuevo','Start fresh');
+      restart.onclick=()=>location.replace(linkTo('inicio'));
+      dialog.replaceChildren(title,restart);
+      restart.focus();
+    };
+    dialog.append(title,description,label,cancel,submit);
+    dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus({preventScroll:true});
+  };
+}

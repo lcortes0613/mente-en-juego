@@ -59,15 +59,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   const key = () => "mente-creative32-" + player();
-  function projects() {
-    try {
-      const a = JSON.parse(localStorage.getItem(key()) || "[]");
-      return Array.isArray(a) ? a : [];
-    } catch {
-      return [];
-    }
+  const portfolios=new Map();
+  function portfolioStore(){
+    const id=key();
+    if(!portfolios.has(id)) portfolios.set(id,moduleStore(id,
+      row=>recordObject(row) && typeof row.id==='string' && typeof row.type==='string',
+      undefined,undefined,undefined,true));
+    return portfolios.get(id);
   }
-  function saveProject(type, content, status) {
+  function projects(){return portfolioStore().data;}
+  async function saveProject(type, content, status) {
     const a = projects();
     if (a.length >= 20) {
       status.textContent = t(
@@ -79,16 +80,16 @@ document.addEventListener("DOMContentLoaded", () => {
     a.push({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       type,
-      content,
+      content: JSON.parse(JSON.stringify(content)),
       date: new Date().toISOString(),
     });
-    try {
-      localStorage.setItem(key(), JSON.stringify(a));
+    if(await portfolioStore().save()){
       status.textContent = t(
         "Guardado en tu portafolio ✓",
         "Saved to your portfolio ✓",
       );
-    } catch {
+    } else {
+      a.pop();
       status.textContent = t(
         "No se pudo guardar.",
         "Could not save. Browser storage may be full.",
@@ -956,15 +957,16 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const del = b(card, t("Eliminar", "Remove"), () => {
         del.textContent = t("Confirmar eliminación", "Confirm removal");
-        del.onclick = () => {
-          try {
-            localStorage.setItem(
-              key(),
-              JSON.stringify(projects().filter((x) => x.id !== p.id)),
-            );
-            portfolio();
-          } catch {
-            del.textContent = t("No se pudo eliminar", "Could not remove");
+        del.onclick = async () => {
+          const store=portfolioStore();
+          const index=store.data.findIndex(x=>x.id===p.id);
+          if(index<0)return;
+          del.disabled=true;
+          store.data.splice(index,1);
+          if(await store.save()) portfolio();
+          else {
+            store.data.splice(index,0,p);
+            del.textContent=t("No se pudo eliminar","Could not remove");
           }
         };
       });
