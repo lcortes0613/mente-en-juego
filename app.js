@@ -99,7 +99,7 @@ function suggestTrack(subject, select) {
     button.onclick=fn;
     return button;
   }
-  const close=control(L('Salir sin cambios','Exit without changes'),()=>dialog.close());
+  const close=control(L('Omitir y seguir a mi ritmo','Skip and go at my pace'),()=>dialog.close());
   const listen=control(L('Escuchar','Listen'),()=>{
     stopVoice();
     const speech=new SpeechSynthesisUtterance(prompt.textContent+'. '+Array.from(actions.children,b=>b.textContent).join(', '));
@@ -107,7 +107,10 @@ function suggestTrack(subject, select) {
     window.speechSynthesis.speak(speech);
   },'text-button');
   listen.hidden=!('speechSynthesis' in window);
-  dialog.append(heading,count,prompt,listen,actions,close);
+  const note=document.createElement('small');
+  note.textContent=L('Sugerimos hasta Avanzado. Puedes elegir Experto en Materias.',
+    'Suggestions go up to Advanced. You can choose Expert in Subjects.');
+  dialog.append(heading,count,prompt,listen,actions,close,note);
   dialog.onclose=()=>{stopVoice();dialog.remove();};
   document.body.append(dialog);
   const tracks=[1,3,6];
@@ -124,7 +127,7 @@ function suggestTrack(subject, select) {
       const option=options.find(o=>Number(o.value)===tracks[tier]) ||
         options.find(o=>bandForGrade(Number(o.value))===bandForGrade(tracks[tier]));
       count.textContent=L('Orientación inicial','Rough starting point');
-      prompt.textContent=option.textContent+'. '+L('Es una sugerencia breve. Puedes cambiarla cuando quieras.','This is a quick suggestion. Change it anytime.');
+      prompt.textContent=(subject==='math'?gradeName(Number(option.value))+' · ':'')+option.textContent+'. '+L('Es una sugerencia breve. Puedes cambiarla cuando quieras.','This is a quick suggestion. Change it anytime.');
       listen.hidden=true;
       actions.append(control(L('Usar sugerencia','Use suggestion'),()=>{
         select.value=option.value;

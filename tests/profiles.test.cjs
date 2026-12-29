@@ -149,3 +149,38 @@ test("lock refusal does not fall back to an unprotected write", async () => {
   assert.equal(storage.value, null);
   assert.deepEqual(warnings, ["unavailable"]);
 });
+
+test("Only damaged records can be restored, after archiving the original",async()=>{
+  const data=new Map([[key,"broken"]]);
+  const db={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  const open=()=>context.profileSession(()=>db,null,{},()=>{});
+  const session=open();
+  const good=JSON.stringify(fixture().tab().store);
+  assert.equal(await session.recover('{}'),false);
+  assert.equal(data.size,1);
+  assert.equal(await session.recover(good),true);
+  assert.equal(data.get(key),good);
+  assert([...data.values()].includes('broken'));
+  assert.equal(await open().recover(good),false);
+  assert.equal(await session.recover(good),false);
+});
+
+test("Module snapshots reject corruption, stale tabs and unavailable locks",async()=>{
+  for(const name of ['mente-learning-v31','mente-worlds-42','mente-assessments-45']){
+    let raw=null;
+    const db={getItem:()=>raw,setItem:(_,s)=>{raw=s;}};
+    const open=locks=>context.moduleStore(name,context.recordObject,()=>db,locks,()=>{});
+    const first=open(null),stale=open(null);
+    first.data.user={total:1};
+    assert(await first.save());
+    const before=raw;
+    assert.equal(await stale.save(),false);
+    assert.equal(await open({request:()=>Promise.reject(Error())}).save(),false);
+    assert.equal(raw,before);
+    for(const invalid of ['{','[]','{"user":null}']){
+      raw=invalid;
+      assert.equal(await open(null).save(),false);
+      assert.equal(raw,invalid);
+    }
+  }
+});

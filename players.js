@@ -1,3 +1,80 @@
+// Same-tab links must not unload the document while Web Lock writes are queued.
+const pendingWrites = new Set();
+function trackWrite(result) {
+  if (!result?.then) return result;
+  pendingWrites.add(result);
+  const finish=()=>pendingWrites.delete(result);
+  result.then(finish,finish);
+  return result;
+}
+document.addEventListener('click', async event=>{
+  if(!pendingWrites.size || event.defaultPrevented || event.button!==0 ||
+    event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)return;
+  const link=event.target.closest('a[href]');
+  if(!link || link.target || link.hasAttribute('download') ||
+    link.origin!==location.origin || link.getAttribute('href').startsWith('#'))return;
+  event.preventDefault();
+  const destination=link.href;
+  while(pendingWrites.size) {
+    const outcomes=await Promise.all([...pendingWrites]);
+    if(outcomes.includes(false))return;
+  }
+  location.assign(destination);
+});
+
+// A module owns one snapshot. Refuse stale writes, including writes queued
+// while another tab holds the lock. Never replace an unreadable snapshot.
+function moduleStore(key, validEntry, storage=()=>localStorage, locks=navigator.locks, report=moduleWarning) {
+  let baseline, failed=false, data={};
+  function fail(reason) {
+    if(!failed) report(key,reason);
+    failed=true;
+    return false;
+  }
+  try {
+    baseline=storage().getItem(key);
+    const value=baseline===null ? {} : JSON.parse(baseline);
+    if(!recordObject(value) || !Object.values(value).every(validEntry)) fail('invalid');
+    else data=value;
+  } catch { fail('unreadable'); }
+  async function save(){
+    if(failed)return false;
+    try {
+      const snapshot=JSON.stringify(data);
+      function commit(){
+        if(failed)return false;
+        if(storage().getItem(key)!==baseline)return fail('conflict');
+        if(snapshot!==baseline)storage().setItem(key,snapshot);
+        baseline=snapshot;
+        return true;
+      }
+      return locks?.request ? await locks.request(key,commit) : commit();
+    } catch { return fail('unavailable'); }
+  }
+  return {data,save:()=>trackWrite(save())};
+}
+function recordObject(value){
+  return value!==null && typeof value==='object' && !Array.isArray(value);
+}
+function moduleWarning(key,reason){
+  const message=reason==='conflict'
+    ? L('Otra pestaña guardó cambios. Copia tus notas antes de recargar.',
+        'Another tab saved changes. Copy your notes before reloading.')
+    : L('No se pudo guardar. Conservamos los datos anteriores. Copia tus cambios antes de salir.',
+        'Unable to save. Previous data was preserved. Copy your changes before leaving.');
+  const banner=document.getElementById('save-status');
+  banner.setAttribute('role','alert');
+  banner.textContent=message;
+  const modal=document.querySelector('dialog[open]');
+  if(modal && !modal.querySelector('.save-warning')){
+    const note=document.createElement('p');
+    note.className='save-warning';
+    note.setAttribute('role','alert');
+    note.textContent=message;
+    modal.prepend(note);
+  }
+}
+
 // One snapshot per tab. Compare inside the lock, not before waiting for it.
 function profileSession(storage, locks, initial, report) {
   const key = "mente-profiles-v3";
@@ -76,7 +153,26 @@ function profileSession(storage, locks, initial, report) {
     if (!locks?.request) return commit();
     return locks.request(key, commit).catch(() => stop("unavailable"));
   }
-  return { store, current, save, key, fresh: baseline === null };
+  async function recover(text) {
+    if(problem!=='invalid')return false;
+    try {
+      const parsed=JSON.parse(text);
+      if(!valid(parsed) || parsed.players.some(p=>
+        ['__proto__','constructor','prototype'].includes(p.id)))return false;
+      function restore(){
+        const db=storage();
+        if(db.getItem(key)!==baseline)return false;
+        // An archive failure must abort before touching the damaged snapshot.
+        const archive=key+'-recovery-'+Date.now();
+        if(db.getItem(archive)!==null)return false;
+        db.setItem(archive,baseline);
+        db.setItem(key,text);
+        return true;
+      }
+      return locks?.request ? await locks.request(key,restore) : restore();
+    } catch {return false;}
+  }
+  return { store, current, save, recover, key, fresh: baseline === null };
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -152,6 +248,32 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         "soft",
       );
+    if(!conflict){
+      const input=mk('input');
+      input.type='file';
+      input.accept='.json,.txt,application/json';
+      const label=mk('label',t('Copia de perfiles de confianza','Trusted profile backup'));
+      label.append(input);
+      const feedback=mk('p');
+      feedback.setAttribute('role','status');
+      dialog.append(label,feedback);
+      const restore=btn(dialog,t('Restaurar perfiles','Restore profiles'),async()=>{
+        const file=input.files[0];
+        if(!file || !confirm(t(
+          '¿Sustituir los perfiles dañados por esta copia? El original quedará archivado en este navegador. Las notas se guardan aparte.',
+          'Replace damaged profiles with this backup? The original stays archived in this browser. Notes are stored separately.'
+        )))return;
+        restore.disabled=true;
+        try {
+          if(await session.recover(await file.text())){location.reload();return;}
+        } catch {}
+        feedback.textContent=t('No se pudo restaurar. El registro actual sigue intacto.',
+          'Restore failed. The current record is unchanged.');
+        restore.disabled=false;
+      },'soft');
+      restore.disabled=true;
+      input.onchange=()=>{restore.disabled=!input.files.length;};
+    }
     btn(dialog, t("Recargar", "Reload"), () => location.reload(), "primary");
     btn(dialog, t("Volver", "Go back"), () => history.back(), "soft");
     dialog.addEventListener("cancel", (event) => event.preventDefault());
@@ -175,7 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
   persist = function () {
     player().data = { ...player().data, ...saved };
     updateStats();
-    return session.save();
+    return trackWrite(session.save());
   };
   function loadPlayer() {
     D("player-name").textContent = player().avatar + " " + player().name;
@@ -285,7 +407,19 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       "primary",
     );
-    profiles.append(row, create, profileStatus);
+    const backup=mk('button',t('Descargar copia privada de perfiles','Download private profile backup'),'soft');
+    backup.onclick=async()=>{
+      if(!await session.save())return;
+      const a=mk('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));
+      a.download='mente-perfiles.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+    profiles.append(row,create,profileStatus,mk('p',t(
+      'Incluye los perfiles, preferencias y contadores de este navegador. Las notas y proyectos se guardan aparte.',
+      'Includes profiles, preferences and counters on this browser. Notes and projects are stored separately.'
+    )),backup);
   }
   const words = [
     [

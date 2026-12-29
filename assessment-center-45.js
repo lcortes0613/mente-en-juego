@@ -8,9 +8,10 @@ const P=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{
 const G=(id="math")=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(id))||0))}catch{return 0}};
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const key='mente-assessments-45';let db,d,root,mode,serial=0;
-function load(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{return {}}}
+const progressStore=moduleStore(key,entry=>recordObject(entry) && Array.isArray(entry.tests) && entry.tests.every(test=>recordObject(test) && Array.isArray(test.answers)));
+const load=()=>progressStore.data;
 function data(){return db[P()]||(db[P()]={stories:{},seen:{},tests:[]})}
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{}}
+function save(){return progressStore.save()}
 function stop(){serial++;if(window.speechSynthesis)window.speechSynthesis.cancel()}
 function speak(s,lang){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=lang==='es'?'es-US':'en-US';u.rate=.85;window.speechSynthesis.speak(u)}
 function open(m){stop();db=load();mode=m;if(!d){d=N('dialog',null,'as45-dialog');d.setAttribute('aria-label','Learning studio');document.body.append(d);d.addEventListener('close',()=>{if(!d.open)stop()});document.getElementById('language')?.addEventListener('change',()=>{if(d.open)open(mode)})}d.replaceChildren();const h=N('header',null,'as45-head');h.append(N('h2',m==='language'?T('🌎 Aventuras de idiomas','🌎 Language Adventures'):m==='health'?T('🫀 Explorador del cuerpo','🫀 Body Explorer'):T('📊 Centro de evaluación','📊 Assessment Center')));B(h,T('Salir ×','Exit ×'),()=>d.close());d.append(h);root=N('section',null,'as45-root');d.append(root);assessMenu();if(!d.open)d.showModal()}

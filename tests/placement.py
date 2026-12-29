@@ -11,8 +11,9 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 with http.server.ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
-    page=browser.new_page(viewport={'width':390,'height':844})
-    page.set_default_timeout(3000)
+    context=browser.new_context(reduced_motion='reduce',viewport={'width':390,'height':844})
+    page=context.new_page()
+    page.set_default_timeout(10000)
     errors=[]
     page.on('pageerror',lambda err: errors.append(str(err)))
     page.goto(f'http://127.0.0.1:{server.server_port}/materias/')
@@ -66,6 +67,32 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Quiet) as server, sync_play
               const data=db.players.find(p=>p.id===db.active).data;
               return trackFor(data,subject)===Number(id);
             }''',arg=[subject,expected])
+    # Finish and leave in the same task, before Web Lock callbacks can run.
+    root=f'http://127.0.0.1:{server.server_port}/'
+    for i in range(1,11):
+        page.goto(root+'materias/')
+        page.evaluate("""()=>{
+          start('math');
+          for(let n=0;n<5;n++){
+            [...$('answers').children].find(x=>x.textContent===questions[step].answer).click();
+            $('next').click();
+          }
+          $('done').click();
+          $('player-name').click();
+        }""")
+        page.wait_for_url('**/perfil/index.html')
+        assert page.inner_text('#stars')==str(i*5)
+        assert page.inner_text('#rounds')==str(i)
+    page.goto(root+'cuaderno/')
+    other=page.context.new_page()
+    other.goto(root+'cuaderno/')
+    for tab in (page,other):
+        tab.locator('#activities button').first.click()
+    page.locator('textarea').first.fill('new note')
+    page.wait_for_function("localStorage.getItem('mente-learning-v31')?.includes('new note')")
+    other.locator('textarea').first.fill('stale note')
+    other.wait_for_selector('.save-warning')
+    assert 'new note' in page.evaluate("localStorage.getItem('mente-learning-v31')")
     assert not errors,errors
     browser.close()
     server.shutdown()

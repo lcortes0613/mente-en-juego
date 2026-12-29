@@ -4,7 +4,8 @@
 const KEY='mente-worlds-42', lang=()=>document.getElementById('language')?.value==='es', T=(a,b)=>lang()?a:b;
 const grade=()=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(subject))))}catch{return 0}};
 const profile=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}};
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
+const progressStore=moduleStore(KEY,entry=>recordObject(entry) && Number.isSafeInteger(entry.total) && Number.isSafeInteger(entry.attempts));
+const load=()=>progressStore.data;
 let db=load(),d,subject,main,feedback,go,progress,scope,solved=false,round=0;
 const names={math:['🏰','Reino matemático','Math Kingdom','Construye y calcula','Build and calculate'],words:['🌳','Bosque de palabras','Word Forest','Lee, escribe y descubre','Read, write and discover'],science:['🪐','Planeta ciencia','Science Planet','Experimenta y observa','Experiment and observe']};
 const N=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -12,7 +13,7 @@ const B=(p,txt,fn,cls='w42-btn')=>{const b=N('button',txt,cls);b.type='button';b
 const range=(n)=>Array.from({length:n},(_,i)=>i);
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const mix=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=rand(0,i);[b[i],b[j]]=[b[j],b[i]]}return b};
-function write(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+function write(){return progressStore.save()}
 function state(){return db[scope]||(db[scope]={total:0,attempts:0})}
 function update(){const x=state();progress.textContent=T('Capítulo ','Chapter ')+(1+Math.floor(x.total/8))+' · '+x.total+' '+T('misiones resueltas','missions solved');const bar=d.querySelector('progress');bar.value=x.total%8;bar.setAttribute('aria-label',T('Progreso del capítulo','Chapter progress'))}
 function result(ok,why){if(solved)return;state().attempts++;write();feedback.textContent=(ok?'⭐ ': '💡 ')+why;feedback.className='w42-feedback '+(ok?'w42-good':'');if(ok){solved=true;state().total++;write();try{saved.stars++;if(state().total%8===0)saved.rounds++;persist()}catch{}update();if(subject==='math'){main.querySelector('.w42-castle')?.append(N('span','🟨'))}if(subject==='words'){const garden=main.querySelector('.w42-garden');if(garden)garden.textContent+=' 🌷'}go.disabled=false;if(state().total%8===0)feedback.textContent+=' '+T('¡Capítulo completado! Puedes seguir jugando.','Chapter complete! Keep exploring.')} }

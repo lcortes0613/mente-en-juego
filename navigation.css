@@ -738,4 +738,6 @@ body :is(a, button, select, input, summary, textarea):focus-visible {
 #placement { width:min(92vw,540px); color:#28284c; }
 #placement p { font-size:1.2rem; line-height:1.5; white-space:pre-line; }
 #placement .answers { margin:1rem 0; }
+#placement small { display:block; margin-top:1rem; color:#46435f; }
+#placement button:focus-visible { outline:3px solid #2754bd; outline-offset:3px; }
 #placement button { white-space:normal; overflow-wrap:anywhere; }

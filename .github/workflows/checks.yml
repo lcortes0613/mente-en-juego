@@ -20,3 +20,10 @@ jobs:
       - run: for file in *.js tests/*.cjs; do node --check "$file" || exit 1; done
       - run: node tests/content.cjs
       - run: node --test tests/*.test.cjs
+      - name: Check bilingual placement in Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          source "$RUNNER_TEMP/browser/bin/activate"
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+          python tests/placement.py

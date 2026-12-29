@@ -79,11 +79,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   const learningKey = "mente-learning-v31";
-  let data = {};
-  try {
-    const d = JSON.parse(localStorage.getItem(learningKey) || "{}");
-    if (d && typeof d === "object" && !Array.isArray(d)) data = d;
-  } catch {}
+  const journal=moduleStore(learningKey, entry=>
+    recordObject(entry) && recordObject(entry.notes) && recordObject(entry.skills) &&
+    Object.values(entry.notes).every(note=>typeof note==='string') &&
+    Object.values(entry.skills).every(skill=>recordObject(skill) &&
+      Number.isSafeInteger(skill.right) && Number.isSafeInteger(skill.wrong)));
+  const data=journal.data;
   function record() {
     const id = active();
     if (!Object.prototype.hasOwnProperty.call(data, id))
@@ -91,15 +92,10 @@ document.addEventListener("DOMContentLoaded", () => {
     return data[id];
   }
   let storageError = false;
-  function save() {
-    try {
-      localStorage.setItem(learningKey, JSON.stringify(data));
-      storageError = false;
-      return true;
-    } catch {
-      storageError = true;
-      return false;
-    }
+  async function save() {
+    const ok=await journal.save();
+    storageError=!ok;
+    return ok;
   }
   const subjectNames = {
     math: ["Matemáticas", "Math"],
@@ -568,9 +564,9 @@ document.addEventListener("DOMContentLoaded", () => {
       textarea,
       status,
     );
-    textarea.oninput = () => {
+    textarea.oninput = async () => {
       r.notes[subject] = textarea.value;
-      status.textContent = save()
+      status.textContent = await save()
         ? t("Guardado ✓", "Saved ✓")
         : t("No se pudo guardar.", "Could not save.");
     };
