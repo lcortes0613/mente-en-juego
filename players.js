@@ -188,6 +188,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ? d.grade
           : 0,
       focus: d.focus === true,
+      ...(d.mathPath ? { mathPath: d.mathPath } : {}),
     };
     D("grade").value = String(saved.grade);
     applyGrade(saved.grade);

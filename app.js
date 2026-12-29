@@ -20,22 +20,102 @@ $('grade').value=String(saved.grade);$('grade').onchange=()=>{saved.grade=Number
 updateStats();focusMode();
 let game='math',questions=[],step=0,locked=false,roundStars=0;
 function stopVoice(){if('speechSynthesis' in window)window.speechSynthesis.cancel();}
-// Practice varies by grade during this visit. Assessments keep their fixed bank.
-const mathVisits = new Map();
-function nextMathRound(grade) {
-  const visit = mathVisits.get(grade) ?? saved.rounds;
-  mathVisits.set(grade, visit + 1);
-  return makeMathRound(grade, visit);
+const stageNames = [
+  ['Aprender','Learn'], ['Practicar','Practice'], ['Aplicar','Apply'],
+  ['Dominar','Master'], ['Evaluación final','Final check']
+];
+function mathRecord(data) {
+  const r = data.mathPath?.[data.grade];
+  return {
+    level: Number.isInteger(r?.level) && r.level>=1 && r.level<=5 ? r.level : 1,
+    visit: Number.isSafeInteger(r?.visit) && r.visit>=0 ? r.visit : 0,
+    best: Number.isInteger(r?.best) && r.best>=0 && r.best<=5 ? r.best : 0
+  };
 }
-function start(selected){stopVoice();game=selected;step=0;roundStars=0;questions=game==='math'
-  ? nextMathRound(saved.grade)
-  : shuffle(Array.from({length:5},(_,i)=>makeQuestion(game,saved.grade,i)));
-  $('game-title').textContent=T(names[game]);$('game-category').textContent=gradeName(saved.grade)+(game==='math'?' · '+L(...mathTopics[saved.grade+1]):'');$('play-area').hidden=false;$('result').hidden=true;if(!$('game-dialog').open)$('game-dialog').showModal();renderQuestion();}
-function renderQuestion(){stopVoice();locked=false;const item=questions[step];$('step').textContent=L(`Reto ${step+1} de 5`,`Challenge ${step+1} of 5`);$('progress').value=step;$('progress').textContent=L(`${step} de 5`,`${step} of 5`);$('question').textContent=item.text;$('feedback').textContent=L("Elige una respuesta. Puedes intentarlo las veces que quieras.","Choose an answer. You can try as many times as you like.");$('next').hidden=true;$('hint').disabled=false;$('answers').replaceChildren();item.choices.forEach(choice=>{const button=document.createElement('button');button.textContent=choice;button.onclick=()=>answer(button,choice);$('answers').append(button);});$('question').focus();}
-function answer(button,choice){if(locked||button.disabled)return;const item=questions[step];if(choice!==item.answer){button.classList.add('wrong');button.disabled=true;$('feedback').textContent=L(`Todavía no. ${item.hint} Prueba otra opción.`,`Not yet. ${item.hint} Try another choice.`);return;}
+function completeMath(data, level, score) {
+  const record = mathRecord(data);
+  record.visit++;
+  if (level===5) record.best = Math.max(record.best,score);
+  else if (record.level===level) record.level++;
+  data.mathPath = {...data.mathPath, [data.grade]:record};
+  return record;
+}
+
+let stage, independent, assisted;
+function start(selected, requested) {
+  stopVoice();
+  game=selected;
+  step=roundStars=independent=0;
+  const math = game==='math';
+  const record = mathRecord(saved);
+  stage = math ? requested || record.level : 0;
+  questions = math ? levelQuestions(saved.grade,stage,record.visit)
+    : shuffle(Array.from({length:5},(_,i)=>makeQuestion(game,saved.grade,i)));
+  $('game-title').textContent=T(names[game]);
+  $('game-category').textContent=gradeName(saved.grade)+(math?' · '+L(...mathTopics[saved.grade+1]):'');
+  $('math-stage').hidden=!math;
+  if(math) document.getElementById('question').setAttribute('aria-describedby','math-guidance');
+  else document.getElementById('question').removeAttribute('aria-describedby');
+  if(math) {
+    $('stage-label').textContent=(stage===5?'':L('Nivel ','Level ')+stage+' · ')+L(...stageNames[stage-1]);
+    $('stage-note').textContent=[
+      L('Usa la pista para empezar.','Use the hint to get started.'),
+      L('Inténtalo primero. La pista sigue ahí.','Try first. A hint is still available.'),
+      L('Busca los datos del problema.','Find the facts in the story.'),
+      L('Descubre lo que falta.','Find what’s missing.'),
+      L('Meta: 4 de 5 al primer intento sin pista.','Goal: 4 of 5 on the first try without hints.')
+    ][stage-1];
+    $('stage-track').replaceChildren(...stageNames.map((_,i)=>{
+      const bar=document.createElement('span');
+      bar.className=i+1===stage?'current':i+1<record.level||record.best>=4?'earned':'';
+      return bar;
+    }));
+  }
+  $('play-area').hidden=false;
+  $('result').hidden=true;
+  if(!$('game-dialog').open) $('game-dialog').showModal();
+  renderQuestion();
+}
+function renderQuestion(){assisted=false;stopVoice();locked=false;const item=questions[step];$('step').textContent=L(`Reto ${step+1} de 5`,`Challenge ${step+1} of 5`);$('progress').value=step;$('progress').textContent=L(`${step} de 5`,`${step} of 5`);$('question').textContent=item.text;$('feedback').textContent=stage===1 ? item.hint : L("Elige una respuesta. Puedes intentarlo las veces que quieras.","Choose an answer. You can try as many times as you like.");$('next').hidden=true;$('hint').disabled=false;$('answers').replaceChildren();item.choices.forEach(choice=>{const button=document.createElement('button');button.textContent=choice;button.onclick=()=>answer(button,choice);$('answers').append(button);});$('question').focus();}
+function answer(button,choice){if(locked||button.disabled)return;const item=questions[step];if(choice!==item.answer){assisted=true;button.classList.add('wrong');button.disabled=true;$('feedback').textContent=L(`Todavía no. ${item.hint} Prueba otra opción.`,`Not yet. ${item.hint} Try another choice.`);return;}
+ if(!assisted) independent++;
  locked=true;roundStars++;saved.stars++;persist();button.classList.add('correct');for(const other of $('answers').children)other.disabled=true;$('feedback').textContent=item.explanation || L("¡Lo encontraste! Una estrella por seguir aprendiendo.","You found it! A star for keeping on learning.");$('progress').value=step+1;$('hint').disabled=true;$('next').hidden=false;$('next').textContent=step===4?L("Ver mi aventura","See my adventure"):L("Siguiente reto","Next challenge");$('next').focus();}
-$('hint').onclick=()=>{$('feedback').textContent=questions[step].hint;};
-$('next').onclick=()=>{if(!locked)return;step++;if(step<5){renderQuestion();return;}stopVoice();saved.rounds++;persist();$('play-area').hidden=true;$('result').hidden=false;$('result-text').textContent=L(`Completaste 5 retos y ganaste ${roundStars} estrellas. ¡Bien hecho!`,`You completed 5 challenges and earned ${roundStars} stars. Well done!`);$('again').focus();};
+$('hint').onclick=()=>{
+  assisted=true;
+  $('feedback').textContent=questions[step].hint;
+};
+$('next').onclick=()=>{
+  if(!locked)return;
+  locked=false;
+  if(++step<5){renderQuestion();return;}
+  stopVoice();
+  saved.rounds++;
+  let message=L(`Completaste 5 retos y ganaste ${roundStars} estrellas.`,`You completed 5 challenges and earned ${roundStars} stars.`);
+  $('review-stage').hidden=!stage;
+  $('again').textContent=L('Otra ronda','Play again');
+  if(stage){
+    const record=completeMath(saved,stage,independent);
+    if(stage===5){
+      message+=' '+L(`Sin ayuda al primer intento: ${independent}/5. Mejor resultado: ${record.best}/5.`,
+        `First try without help: ${independent}/5. Best: ${record.best}/5.`);
+      message+=' '+(record.best>=4 ? L('¡Tema dominado!','Topic mastered!') :
+        L('Repasa y vuelve a intentarlo.','Review and try again.'));
+    }
+    $('again').textContent=stage===5 ? L('Repetir evaluación','Retry final check') :
+      L('Seguir · ','Continue · ')+L(...stageNames[record.level-1]);
+    $('review-stage').replaceChildren(new Option(L('Repasar nivel…','Review level…'),''),
+      ...stageNames.slice(0,Math.min(4,record.level-1)).map((pair,i)=>new Option((i+1)+' · '+L(...pair),i+1)));
+    $('review-stage').setAttribute('aria-label',L('Repasar nivel','Review level'));
+  }
+  persist();
+  $('play-area').hidden=true;
+  $('result').hidden=false;
+  $('result-text').textContent=message;
+  $('again').focus();
+};
+$('review-stage').onchange=event=>{
+  if(event.target.value) start('math',Number(event.target.value));
+};
 document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>start(b.dataset.game));
 $('again').onclick=()=>start(game);function exitGame(){stopVoice();$('game-dialog').close();}
 $('exit').onclick=exitGame;$('done').onclick=exitGame;$('game-dialog').addEventListener('close',stopVoice);

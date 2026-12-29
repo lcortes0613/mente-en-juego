@@ -54,3 +54,52 @@ for (const language of ['es','en']) {
     }
   });
 }
+
+test('All five stages have five distinct, solvable challenges in both languages', () => {
+  for (let g=-1;g<=12;g++) for (let v=0;v<4;v++) for (let level=1;level<=5;level++) {
+    ctx.language='es';
+    const spanish=ctx.levelQuestions(g,level,v);
+    ctx.language='en';
+    const english=ctx.levelQuestions(g,level,v);
+    for(const items of [spanish,english]) {
+      assert.equal(items.length,5);
+      assert.equal(new Set(items.map(x=>x.text)).size,5);
+      for(const [i,item] of items.entries()) {
+        assert.equal(item.answer,spanish[i].answer);
+        assert.equal(new Set(item.choices).size,4);
+        assert(item.choices.includes(item.answer));
+        assert(item.hint && item.explanation);
+        assert.doesNotMatch(JSON.stringify(item),/NaN|undefined/);
+        const inverse=level===4 || (level===5 && [2,4].includes(i));
+        if (g===-1) {
+          const [row,question]=item.text.split('\n');
+          const target=[...question].find(x=>'★●▲■'.includes(x)) || row[0];
+          assert.equal(Number(item.answer),[...row].filter(x=>x===target).length);
+        } else if (inverse) {
+          const b=i+2, a=b+v;
+          const expected=[1+(v+i)%4,b+v,10*b+a,a,a*b,a,a*(b+1),4*a,a,a,a,a,a];
+          assert.equal(Number(item.answer),expected[g],item.text);
+        } else {
+          assert.equal(item.answer,ctx.makeMathRound(g,v)[i].answer);
+        }
+      }
+    }
+  }
+});
+
+const app=read('app.js');
+vm.runInContext(app.slice(app.indexOf('function mathRecord'),app.indexOf('let stage,')),ctx);
+test('Progress follows each player and grade, keeping the best check through review',()=>{
+  const a={grade:3,stars:8}, b={grade:3};
+  for(let n=1;n<=4;n++) assert.equal(ctx.completeMath(a,n,0).level,n+1);
+  assert.equal(ctx.completeMath(a,5,4).best,4);
+  assert.equal(ctx.completeMath(a,2,5).level,5);
+  assert.equal(ctx.completeMath(a,5,2).best,4);
+  assert.equal(ctx.mathRecord(b).level,1);
+  a.grade=4;
+  assert.equal(ctx.mathRecord(a).best,0);
+  ctx.completeMath(a,1,0);
+  a.grade=3;
+  assert.equal(ctx.mathRecord(a).best,4);
+  assert.equal(a.stars,8);
+});

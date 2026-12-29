@@ -180,3 +180,74 @@ function mathProblem(g, i, variant = null) {
 }
 
 function numeric(text,answer,hint){return q(text,answer,[answer+1,answer+2,Math.max(0,answer-1)],hint);}
+
+// Practice uses the original bank. Application adds a setting and mastery
+// asks for a missing quantity. The final check samples all three formats.
+function levelQuestions(g, level, visit) {
+  const v = visit % 4;
+  const items = makeMathRound(g, v);
+  if (level <= 2) return items;
+  return items.map((base,i) => {
+    const kind = level === 5 ? [2,3,4,3,4][i] : level;
+    if (kind === 2) return base;
+    const a = i + 2 + v, b = i + 2;
+    const problem = (es,en,n,hs,he,why) => ({
+      ...numeric(L(es,en), n, L(hs,he)),
+      explanation: L('¡Bien! ','Great! ') + why
+    });
+    if (g === -1) {
+      const star = ['★','●','▲','■'][v];
+      const other = v===0?'●':'★';
+      const count = (i+v)%5+1;
+      const row = star.repeat(count);
+      const objects = kind===3 ? row+other : other+row.slice(0,1)+other+row.slice(1);
+      return problem(`${objects}\n¿Cuántas figuras son ${star}?`,`${objects}\nHow many shapes are ${star}?`,count,
+        `Cuenta solo ${star}.`,`Count only ${star}.`,row+' = '+count);
+    }
+    if (kind === 3) {
+      const x = g===2 ? 10*a+b : g===0 ? i+1 : a+4;
+      const y = g===2 ? 10*b+a : g===0 ? 1+(v+Math.floor(i/2))%4 : b;
+      const p = [50,25,10,20,75][i];
+      const root = 2 + 2*i + [0,1,4,5][v];
+      const stories = [
+        [`Hay ${'★'.repeat(x)} en una caja y ${'★'.repeat(y)} en otra. ¿Cuántas estrellas hay?`,`One box holds ${'★'.repeat(x)} and another holds ${'★'.repeat(y)}. How many stars in all?`],
+        ...[1,2].map(()=>[`Tienes ${x} tarjetas y recibes ${y} más. ¿Cuántas tienes ahora?`,`You have ${x} cards and get ${y} more. How many do you have now?`]),
+        [`Hay ${b} equipos de ${a} personas. ¿Cuántas personas juegan?`,`There are ${b} teams of ${a} players. How many players in all?`],
+        [`Reparte ${a*b} fichas por igual entre ${b} personas. ¿Cuántas recibe cada una?`,`Share ${a*b} tokens equally among ${b} people. How many each?`],
+        [`Caminas ${i+1}/${a+2} km y luego 2/${a+2} km. ¿Cuántos km recorres?`,`You walk ${i+1}/${a+2} km and then 2/${a+2} km. How many km in all?`],
+        [`Una bici recorre ${a*b} km en ${b} horas. ¿Cuál es su velocidad media en km/h?`,`A bike covers ${a*b} km in ${b} hours. What is its average speed in km/h?`],
+        [`Una bici de $${a*20} tiene ${p}% de descuento. ¿Cuánto ahorras?`,`A $${a*20} bike is ${p}% off. How many dollars do you save?`],
+        [`Pagas $${a*b+a} por ${b} entradas del mismo precio. El total incluye un cargo de $${a}. ¿Cuánto cuesta cada entrada sin el cargo?`,`You pay $${a*b+a} for ${b} equal tickets including one $${a} fee. How much is each ticket before fees?`],
+        [`Ganas ${b} puntos por vuelta y pierdes ${a} en total. ¿Cuántos puntos quedan tras ${a} vueltas?`,`Earn ${b} points per lap and lose ${a} in total. How many points remain after ${a} laps?`],
+        [`La posición x de un robot cumple x² = ${root*root}. ¿Cuáles son sus dos posiciones posibles?`,`A robot’s position x satisfies x² = ${root*root}. What are its two possible positions?`],
+        [`Hay 2^${b} cajas con 2^${a} piezas cada una. Si hay 2^k piezas, ¿cuánto vale k?`,`Each of 2^${b} boxes holds 2^${a} parts. If there are 2^k parts in all, what is k?`],
+        [`Posición en metros: s(t) = ${i+1}t². ¿Velocidad en m/s cuando t = ${a} s?`,`Position in meters: s(t) = ${i+1}t². Find velocity in m/s at t = ${a} s.`]
+      ];
+      const item = {...base, text:L(...stories[g])};
+      if (g===6) {
+        item.hint=L('Divide la distancia entre las horas.','Divide distance by time.');
+        item.explanation = `${a*b} ÷ ${b} = ${a} km/h`;
+      }
+      if (g===10) item.hint=L('Mira a ambos lados del cero.','Look on both sides of zero.');
+      return item;
+    }
+    const missing = (text,n,es,en,why) => problem(text,text,n,es,en,why);
+    if (g<=2) {
+      const x = g===0 ? i+1 : g===1 ? a+4 : 10*a+b;
+      const y = g===0 ? 1+(v+i)%4 : g===1 ? b+v : 10*b+a;
+      return missing(`${g===0?'★'.repeat(x):x} + ? = ${x+y}`,y,'Cuenta hasta el total.','Count up to the total.',`${x+y} − ${x} = ${y}`);
+    }
+    switch(g) {
+      case 3: return missing(`${b} × ? = ${a*b}`,a,'Divide el producto.','Divide the product.',`${a*b} ÷ ${b} = ${a}`);
+      case 4: return missing(`? ÷ ${b} = ${a}`,a*b,'Invierte la división.','Undo the division.',`${a} × ${b} = ${a*b}`);
+      case 5: return missing(`?/${a+3} + 2/${a+3} = ${a+2}/${a+3}`,a,'Resta los numeradores.','Subtract the numerators.',`${a+2} − 2 = ${a}`);
+      case 6: return missing(`${b} km → ${a*b} min. ${b+1} km → ? min`,a*(b+1),'Calcula los minutos por km.','Find minutes per km.',`${a*b} ÷ ${b} × ${b+1} = ${a*(b+1)}`);
+      case 7: return problem(`¿25% de qué número es ${a}?`,`25% of what number is ${a}?`,4*a,'Un cuarto por cuatro.','Multiply one quarter by four.',`4 × ${a} = ${4*a}`);
+      case 8: return missing(`${b+1}x − ${a} = ${b*a}. x = ?`,a,'Suma antes de dividir.','Add before dividing.',`(${b*a} + ${a}) ÷ ${b+1} = ${a}`);
+      case 9: return missing(`f(x) = ${b}x + 1. f(?) = ${b*a+1}`,a,'Resta uno y divide.','Subtract one and divide.',`(${b*a+1} − 1) ÷ ${b} = ${a}`);
+      case 10: return missing(`x² + ${b} = ${a*a+b}. x > 0. x = ?`,a,'Aísla el cuadrado.','Isolate the square.',`√(${a*a+b} − ${b}) = ${a}`);
+      case 11: return missing(`2^? × 2^${b} = 2^${a+b}`,a,'Resta los exponentes.','Subtract the exponents.',`${a+b} − ${b} = ${a}`);
+      case 12: return missing(`f(x) = ${b}x². f′(?) = ${2*b*a}`,a,'Deriva y despeja x.','Differentiate and solve for x.',`${2*b}x = ${2*b*a}. x = ${a}`);
+    }
+  });
+}
