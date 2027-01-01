@@ -3,7 +3,7 @@
 'use strict';
 const KEY='mente-game-center-44';
 const T=(es,en)=>document.getElementById('language')?.value==='es'?es:en;
-const G=()=>{try{return Math.max(-1,Math.min(12,Number(saved.grade)||0))}catch{return 0}};
+const G=()=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(sub))||0))}catch{return 0}};
 const P=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}};
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const A=n=>Array.from({length:n},(_,i)=>i);
@@ -18,8 +18,9 @@ words:[['rescue','🦊','Rescate del bosque','Forest Rescue','Explora, reúne le
 science:[['circuit','⚡','Central de energía','Power Grid','Repara los circuitos de la colonia espacial.','Repair the space colony’s electrical circuits.'],['old','🚀','Misiones espaciales','Space Missions','Aterriza cohetes y cultiva plantas.','Land rockets and grow plants.']]
 };
 let db={},d,body,hud,notice,controls,sub,game,rec,level=1,token=0,raf=0,keyHandler=null,locked=false,paused=false,pauseButton=null;
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{return {}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && Number.isSafeInteger(row.unlocked) && recordObject(row.best));
+function load(){return progressStore.data}
+function save(){return progressStore.save()}
 function stop(){token++;cancelAnimationFrame(raf);keyHandler=null;paused=false;locked=false}
 function message(es,en,good=false){notice.textContent=T(es,en);notice.className='gc-notice'+(good?' gc-good':'')}
 function record(id){const scope=P()+'|'+G()+'|'+T('es','en')+'|'+id;let r=db[scope];if(!r||!Number.isInteger(r.unlocked)||r.unlocked<1)r=db[scope]={unlocked:1,best:{}};if(!r.best)r.best={};return r}

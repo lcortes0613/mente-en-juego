@@ -1,47 +1,15 @@
 # Mente en Juego
 
-[**Abrir la aplicación**](https://lcortes0613.github.io/mente-en-juego/) · Español / English · Pre-K a grado 12
+[Entrar a Mente en Juego](https://lcortes0613.github.io/mente-en-juego/) · ES / EN · 7–14 años
 
-Elige idioma y grado para practicar matemáticas, palabras, lógica o ciencias. Cada ronda tiene cinco retos. Si fallas, puedes usar una pista e intentarlo de nuevo. También puedes explorar el cuerpo humano, practicar idiomas y experimentar con código en Coding City.
+**Aprender** ofrece acceso directo a las materias. **Aventuras** reúne juegos, la habitación y los personajes Lumo, Nova y Kiko. Explora también música, programación y el repaso de tus respuestas desde Mi progreso.
 
-Las actividades complementan el aprendizaje. No constituyen un currículo completo ni una evaluación certificada.
+## Uso y privacidad
 
-## Probar en tu computadora
+Activa JavaScript. El progreso se guarda en el navegador y dispositivo utilizados. Los datos de la versión de prueba en otro dominio no se transfieren automáticamente. Consulta Familias antes de borrar datos o compartir un dispositivo. Las voces disponibles dependen del navegador. Algunas lecciones avanzadas de Python pueden descargar Pyodide desde jsDelivr.
 
-Desde la raíz del repositorio, con Python 3 instalado, ejecuta:
+## Desarrollo
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
+Versión MEJ-020. Sitio estático servido desde la raíz de main. Conserva las rutas relativas, el orden de los scripts y las claves de guardado. Para probar una copia local, ejecuta `python3 -m http.server 8000` desde la raíz y abre http://localhost:8000/ en el navegador.
 
-En Windows también puedes usar `py -m http.server 8000 --bind 127.0.0.1`. Abre [localhost:8000](http://localhost:8000/). No hace falta compilar la aplicación.
-
-## Guía del código
-
-| Área | Archivos en orden de carga | Función |
-| --- | --- | --- |
-| Interfaz | `index.html`, `styles.css` | Página, estilos, perfiles, actividades creativas y navegación |
-| Juegos básicos | `i18n.js`, `content.js`, `app.js` | Traducciones, preguntas, pistas, rondas y progreso |
-| Programación | `coding-city-41.js` | Academia de programación |
-| Mundos | `subject-worlds-42.js`, `subject-arcade-43.js`, `game-center-44.js` | Talleres, arcade y menú de juegos |
-| Programación | `coding-studio-45.js` | Estudio con acceso a la academia |
-| Otras actividades | `language-adventures-45.js`, `health-atlas-45.js`, `assessment-center-45.js` | Historias, anatomía y cuestionarios |
-
-Los números identifican módulos activos. Mantén el orden de los scripts en `index.html`. El arcade y el centro de juegos amplían `openSubjectWorld42`. El estudio amplía `openCodingCity` y conserva el acceso a las lecciones de la academia.
-
-## Progreso y privacidad
-
-El navegador guarda datos en `localStorage`, entre ellos el idioma (`mente-language`), los perfiles (`mente-profiles-v3`) y las rondas básicas (`mente-en-juego-v1`). Cada módulo también puede guardar avances por separado. No cambies estas claves sin migrar los datos. Borrar los datos del sitio puede eliminar el progreso. El servidor local y GitHub Pages usan almacenamientos separados.
-
-Las lecciones de Python pueden descargar Pyodide 0.27.7 desde jsDelivr en un Web Worker. La lectura en voz alta depende del navegador y algunas voces usan servicios en línea. GitHub Pages y el proveedor de la descarga pueden registrar solicitudes.
-
-## Verificación
-
-Con Node.js instalado, ejecuta `node tests/content.cjs` desde la raíz. Comprueba 560 combinaciones de idioma, grado, materia y reto, además de las respuestas matemáticas. Para revisar la sintaxis de un módulo usa, por ejemplo, `node --check assessment-center-45.js`.
-
-Antes de publicar cambios:
-
-- Cambia el idioma y el grado. Completa una ronda y recarga para comprobar el progreso.
-- Abre el Centro de evaluación, inicia un cuestionario y prueba Escape.
-- Comprueba el acceso al arcade, al taller y a la academia desde el estudio.
-- Repite las pruebas en pantalla estrecha y de escritorio.
+Ejecuta `node tests/practice.cjs` para comprobar preguntas, variantes de práctica y operaciones. Revisa también los controles táctiles, el cambio ES/EN y el progreso entre perfiles antes de publicar.

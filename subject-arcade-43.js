@@ -3,7 +3,7 @@
 'use strict';
 const KEY='mente-arcade-worlds-43';
 const T=(es,en)=>document.getElementById('language')?.value==='es'?es:en;
-const G=()=>{try{return Math.max(-1,Math.min(12,Number(saved.grade)||0))}catch{return 0}};
+const G=()=>{try{return Math.max(-1,Math.min(12,Number(subjectTrack(subject))||0))}catch{return 0}};
 const P=()=>{try{return JSON.parse(localStorage.getItem('mente-profiles-v3')||'{}').active||'original'}catch{return 'original'}};
 const N=(tag,txt,cls)=>{const el=document.createElement(tag);if(txt!=null)el.textContent=txt;if(cls)el.className=cls;return el};
 const B=(p,txt,fn,cls='w43-btn')=>{const b=N('button',txt,cls);b.type='button';b.onclick=fn;p.append(b);return b};
@@ -15,8 +15,9 @@ let dialog,main,info,msg,footer,subject,record,db,scope,epoch=0,raf=0,keys=null,
 const original=window.openSubjectWorld42;
 const cap=()=>Math.min(10,record.level);
 const count=()=>Math.min(5,2+Math.ceil(cap()/3));
-function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}}
+const progressStore=moduleStore(KEY,row=>recordObject(row) && Number.isSafeInteger(row.level) && Number.isSafeInteger(row.total));
+function load(){return progressStore.data}
+function save(){return progressStore.save()}
 function stop(){epoch++;cancelAnimationFrame(raf);keys=null;locked=false;if(window.speechSynthesis)window.speechSynthesis.cancel()}
 function announce(s,ok=false){msg.textContent=s;msg.className='w43-status'+(ok?' w43-win':'')}
 function speech(s){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=T('es-US','en-US');u.rate=.83;window.speechSynthesis.speak(u)}

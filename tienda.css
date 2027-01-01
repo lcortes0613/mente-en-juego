@@ -1,0 +1,66 @@
+#tienda{max-width:620px;margin:14px auto 32px;background:#fffdf6;color:#362147;border:3px solid #64359d;border-radius:24px;box-shadow:0 6px #442071,0 12px 25px #54302522;text-align:center;overflow:hidden;font-weight:700;line-height:1.35}
+#tienda .stall,#tienda .goal,#tienda .receipt,#tienda .actions,#tienda .money{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#tienda .stall{background:#60309b;color:white;padding:10px 15px}
+#tienda h2{color:white;margin:0;font-size:clamp(17px,4vw,23px);letter-spacing:-.02em}
+#tienda .stall strong{font-size:14px;color:#fff5bd}
+#tienda .scene{height:clamp(112px,31vw,184px);background:#b3e7d9 url(art/kiosk.webp) center/cover;position:relative;font-size:27px}
+#tienda .scene>*{position:absolute;font-style:normal;filter:drop-shadow(0 2px 2px #5d411a66)}
+#tienda i{left:4%;top:0}#tienda b{left:5%;bottom:1%}#tienda em{right:7%;bottom:1%;font-size:38px}
+.focus-mode #tienda .scene{display:none}
+#tienda .goal{background:#fff0c3;padding:8px 14px;font-size:14px;color:#6e3909}
+#tienda .receipt{margin:12px 10px 0;font-size:clamp(13px,3.5vw,16px);gap:3px}
+#tienda .receipt div{flex:1;padding:6px 0;border-radius:13px;background:#fff3dd}
+#tienda .receipt div:last-child{background:#d6f6f2;color:#075752}
+#tienda .receipt strong,#tienda .proof{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+#tienda p{font-size:17px;margin:12px 9px;color:#462563}
+#tienda button{min-height:44px;padding:8px 13px;border-radius:14px;font:inherit;color:#512584;background:#f2eaff;border:1px solid #bfa2dd;box-shadow:0 3px #b795d9;cursor:pointer;touch-action:manipulation}
+#tienda .actions,#tienda .money{justify-content:center;margin:12px 4px;gap:10px}
+#tienda button.sell{background:#087669;color:white;border-color:#06584d;box-shadow:0 4px #06463f;padding-inline:22px}
+#tienda>.sell{margin:15px}
+#tienda button.piece{width:clamp(45px,12vw,60px);padding:0;aspect-ratio:1;border-radius:50%;border:3px solid #f2a31b;background:linear-gradient(#ffeb86,#ffbb33);box-shadow:inset 0 0 0 2px #fff29a,0 4px #af6208;color:#6c3702;font-size:21px;font-weight:900}
+#tienda button:active{transform:translateY(2px);box-shadow:none}
+#tienda button:focus-visible,#tienda summary:focus-visible{outline:3px solid #1858b8;outline-offset:3px}
+#tienda details{font-size:15px;padding:4px 14px 10px;font-weight:500;text-align:left}
+#tienda summary{cursor:pointer;text-align:center;font-weight:800;min-height:44px;padding:12px}
+#tienda .prizes{display:block;padding:12px;color:#522280}
+#tienda .basket{margin:10px 6px 0;color:#512584;line-height:1.5}
+#tienda .money:has(:nth-child(6)){display:grid;grid-template-columns:repeat(3,max-content)}
+@media(min-width:480px){#tienda .money:has(:nth-child(6)){display:flex}}
+/* The customer walks along the foreground of the stall. */
+#tienda .guest82{position:relative;display:flex;align-items:center;min-height:57px;background:#e5f5ff;padding:5px 7px 5px 27%;font-size:15px;text-align:left}
+#tienda .visitor{position:absolute;bottom:3px;left:3%;width:23%;max-width:112px;pointer-events:none}
+#tienda .visitor svg{display:block;width:100%;overflow:visible}
+#tienda .speech{background:white;border:1px solid #9fc9ec;color:#272042;border-radius:14px 14px 14px 3px;padding:6px 10px;flex:1;line-height:1.25}
+#tienda .speech strong{color:#60319a;display:block}
+#tienda .happy{background:#d8f7df}
+#tienda .happy .speech{border-color:#6fc18b}
+#tienda .scene b{left:auto;right:23%}
+#tienda .arm{transform-origin:70px 149px}
+#tienda .leg{transform-origin:80px 193px}
+.focus-mode #tienda .visitor{display:none}
+.focus-mode #tienda .guest82{padding:4px 8px}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.focus-mode) #tienda .arrive .visitor{animation:walk82 .85s ease-out}
+ body:not(.focus-mode) #tienda .arrive svg{animation:step82 .21s 4 ease-in-out}
+ body:not(.focus-mode) #tienda .arrive :is(.leg,.arm){animation:stride82 .42s 2 ease-in-out}
+ body:not(.focus-mode) #tienda .arrive .arm{animation-direction:reverse}
+ body:not(.focus-mode) #tienda .wave .rightSide .arm{animation:thanks82 1.15s ease-in-out}
+}
+@keyframes walk82{from{transform:translateX(-125%)}to{transform:translateX(0)}}
+@keyframes step82{50%{transform:translateY(-3px)}}
+@keyframes stride82{25%{transform:rotate(19deg)}75%{transform:rotate(-19deg)}}
+@keyframes thanks82{0%,100%{transform:rotate(0)}25%,60%{transform:rotate(117deg)}43%,80%{transform:rotate(88deg)}}
+#tienda .shelf83{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px}
+#tienda .shelf83 button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:3px;padding:7px;font-size:clamp(13px,3.6vw,17px);background:#fff6d9;border:2px solid #e4ac4e;box-shadow:0 3px #c68833;color:#502c0f;overflow-wrap:anywhere}
+#tienda .shelf83 span{font-size:1.5em}
+#tienda .shelf83 button[aria-pressed=true]{background:#d6f8e7;border-color:#00816c;box-shadow:0 3px #006755;color:#04473d}
+#tienda .shelf83 [aria-pressed=true] span:after{content:"✓";display:block;font-size:14px}
+#tienda .bag83{background:#f2eaff;margin:14px 8px 0;border-radius:14px;padding:10px;color:#502c7f}
+#tienda #cost83{width:6ch;font:bold 24px system-ui;padding:6px;border:2px solid #6e469e;border-radius:10px;background:white;color:#332052}
+#tienda .money:has(:nth-child(7)){display:grid;grid-template-columns:repeat(3,max-content)}
+#tienda .money:has(:nth-child(7)) button{font-size:18px}
+@media(max-width:410px){#tienda .shelf83 button{grid-template-columns:1fr auto}#tienda .shelf83 span{grid-column:1/-1}#tienda .shelf83 [aria-pressed=true] span:after{display:inline}}
+#tienda .mood83{display:inline-block;font-weight:900;text-align:center;border-radius:50%;min-width:22px;background:#ffe384;color:#5a3000;margin-left:7px}
+#tienda .guest82[data-mood="2"] .speech{border-color:#cc8f21;background:#fffae6}
+#tienda .guest82[data-mood="3"] .speech{border-color:#c35424;background:#fff0e1}
+#tienda .guide9{color:var(--world);padding:8px 12px;font-weight:800;background:#fff}

@@ -1,0 +1,91 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi habitación · Mente en Juego</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#31204c;font:bold 17px system-ui;color:#462058;display:grid;place-items:center;min-height:100svh}
+main{width:min(100%,65svh);min-width:min(100%,320px);background:#ffefcc;border-radius:24px;overflow:hidden;text-align:center}
+nav a{font-size:14px;padding:0 7px}nav,footer{display:flex;align-items:center;justify-content:space-between;padding:10px;gap:5px}
+h1{font-size:clamp(17px,5vw,24px);margin:0}
+a,button{display:inline-grid;place-items:center;background:linear-gradient(#9351c7,#632894);color:white;font:inherit;min-width:48px;min-height:48px;cursor:pointer;border:0;border-radius:17px;box-shadow:0 4px #401562;text-decoration:none}
+:focus-visible{outline:4px solid #008cd1;outline-offset:3px}
+section{position:relative;aspect-ratio:1122/1402;background:linear-gradient(#f4e5ff,#f6d696)}
+section>img{height:auto}
+section>img[hidden]+#toys{inset:0;align-items:center}img{width:100%;display:block}
+#toys{position:absolute;bottom:2%;width:100%;display:flex;justify-content:space-evenly}
+#toys button{background:#fff6d8;border:3px solid #fff;box-shadow:0 4px 0 #94542c,0 7px 14px #58250270;font-size:clamp(30px,9vw,48px);width:19%;aspect-ratio:1}
+#toys button:disabled{color:#136337;background:#dcffba;opacity:1}
+footer{padding:14px 18px;justify-content:center;flex-wrap:wrap}p{margin:0}small{display:block;color:#644064;margin:4px}progress{accent-color:#662696;max-width:60%}[hidden]{display:none!important}
+
+#world10{display:flex;align-items:center;justify-content:center;background:var(--room,#58338c);color:white;padding:4px;gap:10px}
+#world10 img{width:55px;height:55px;object-fit:contain}
+body[data-night=true]{background:#0d1125}
+body[data-night=true] section>img{filter:brightness(.68) saturate(.85) hue-rotate(12deg)}
+body[data-night=true] main{background:#e2e0ff}
+body[data-band]{background-image:radial-gradient(ellipse at top,var(--room),transparent 75%)}
+#toys button:disabled{background:#dcffba}
+</style>
+<main><nav><a href="../juegos/">←</a><h1>Mi habitación</h1><button id="lang">EN</button></nav>
+<div id="world10" hidden></div><section><img src="../art/room.webp" width="1122" height="1402" alt="" onerror="this.hidden=true"><div id="toys"><button>🧸</button><button>🚗</button><button>🥁</button></div></section>
+<footer><p role="status"></p><progress max="3" value="0"></progress><button hidden id="again"></button></footer><div id="shelf" hidden style="padding:12px;background:#ffd892"></div></main>
+<script>
+let en=false;try{en=localStorage.getItem('mente-language')==='en'}catch{}
+const q=s=>document.querySelector(s), toys=[...document.querySelectorAll('#toys button')], t=(a,b)=>en?b:a;
+function shelf(){
+ const bar=q('#shelf'),world=q('#world10');
+ world.hidden=true;
+ document.body.removeAttribute('data-band');
+ document.body.dataset.night="false";
+ bar.hidden=true;
+ bar.textContent='';
+ try{
+  const db=JSON.parse(localStorage.getItem('mente-profiles-v3'));
+  const data=db.players.find(p=>p.id===db.active)?.data||{};
+  const shop=data.shop8;
+  document.body.dataset.night=String(data.night===true);
+  const i=['7-8','9-10','11-12','13-14'].indexOf(data.ageRange);
+  if(i>=0){
+    document.body.dataset.band=data.ageRange;
+    document.body.style.setProperty('--room',['#952961','#155940','#095694','#392579'][i]);
+    world.hidden=!!data.focus;
+    const img=new Image();img.alt='';img.src='../art/'+['lumo','kiko','nova','nova'][i]+'.webp';
+    world.replaceChildren(img,t(['Rincón de Lumo','Campamento de Kiko','Laboratorio de Nova','Cabina orbital de Nova'][i],['Lumo’s corner','Kiko’s camp','Nova’s lab','Nova’s orbital cabin'][i]));
+  }
+  if(shop?.v!==1||!Number.isSafeInteger(shop.sales)||shop.sales<3||shop.sales>1e8)return;
+  const prizes=['🎏','🌻','🏆'].slice(0,Math.floor(shop.sales/3));
+  bar.textContent=t('Mis premios de la tiendita','My shop rewards')+' · '+prizes.join(' ');
+  bar.hidden=false;
+ }catch{}
+}
+let roomOwner;
+function syncRoom(){
+ try{
+  en=localStorage.getItem('mente-language')==='en';
+  const id=JSON.parse(localStorage.getItem('mente-profiles-v3'))?.active;
+  if(id!==roomOwner)toys.forEach(b=>b.disabled=false);
+  roomOwner=id;
+ }catch{}
+ render();
+}
+addEventListener('storage',e=>{
+ if(!e.key||['mente-language','mente-profiles-v3'].includes(e.key))syncRoom();
+});
+addEventListener('pageshow',syncRoom);
+function render(){
+shelf();
+const n=toys.filter(b=>b.disabled).length;
+document.documentElement.lang=en?'en':'es';
+document.title=q('h1').textContent=t('Mi habitación','My room');
+const fromShop=new URLSearchParams(location.search).get('desde')==='tienda';
+q('a').href=fromShop?'../materias/index.html?tema=math#tienda':'../juegos/';
+q('a').ariaLabel=fromShop?t('Volver a la tiendita','Back to the shop'):t('Volver a Aventuras','Back to Adventures');
+q('#lang').textContent=en?'ES':'EN';
+q('#lang').setAttribute('aria-label',t('EN · Cambiar a inglés','ES · Switch to Spanish'));
+q('a').textContent=fromShop?t('← Tiendita','← Shop'):t('← Aventuras','← Adventures');
+q('section>img').alt=t('Kiko, Nova y Lumo ayudan a recoger el cuarto.','Kiko, Nova and Lumo help tidy the room.');
+toys.forEach((b,i)=>{b.textContent=b.disabled?'✓':['🧸','🚗','🥁'][i];b.ariaLabel=(b.disabled?t('Guardado · ','Stored · '):t('Guardar ','Put away '))+t(['oso','carrito','tambor'],['bear','car','drum'])[i]});
+q('p').textContent=(n===3?t('¡Todo en su lugar!','All tidy!'):t('Toca cada juguete para guardarlo','Tap each toy to put it away'))+' · '+n+'/3';
+q('progress').value=n;q('progress').ariaLabel=t('Juguetes guardados','Toys put away');
+q('#again').hidden=n!==3;q('#again').textContent=t('Jugar otra vez','Play again')
+}
+toys.forEach((b,i)=>b.onclick=()=>{b.disabled=true;render();(toys.find(x=>!x.disabled)||q('#again')).focus({preventScroll:true})});
+q('#again').onclick=()=>{toys.forEach(x=>x.disabled=false);render();toys[0].focus()};
+q('#lang').onclick=()=>{en=!en;try{localStorage.setItem('mente-language',en?'en':'es')}catch{}render()};render()
+</script></html>

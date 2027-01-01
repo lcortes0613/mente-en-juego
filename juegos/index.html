@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4f42b5" />
+    <meta
+      name="description"
+      content="Pequeños retos, grandes descubrimientos. Juegos de matemáticas, palabras, lógica y ciencias para aprender a tu ritmo."
+    />
+    <style>
+html{background:#fff6e2}
+#entry{font:600 17px/1.45 system-ui,sans-serif;text-align:center;color:#432461;padding:8vh 12px 24px;margin:auto;max-width:560px}
+#entry b{font-size:1.6em}
+#entry a{display:inline-block;background:#6135a0;color:white;padding:13px 17px;border-radius:16px;margin:5px;text-decoration:none}
+#entry a:last-child{background:#ffce64;color:#452a19}
+#entry a:focus-visible{outline:4px solid #006799}
+html:not([lang=en]) #entry [lang=en],html[lang=en] #entry [lang=es]{display:none}
+body.starting>:not(#entry):not(dialog[open]){visibility:hidden}
+</style>
+<script>
+(()=>{
+ const root=document.documentElement;
+ try{if(localStorage.getItem('mente-language')==='en')root.lang='en'}catch{}
+ let failed=false,parsed=false,finished=false;
+ function explain(){
+   const note=document.querySelector('#entry p');
+   if(!note)return;
+   const en=root.lang==='en';
+   note.textContent=failed
+     ?(en?'This page could not load. Retry or choose another page.':'No se pudo cargar esta página. Reintenta o elige otra sección.')
+     :(en?'Still loading. You can wait, retry or choose another page.':'Seguimos cargando. Puedes esperar, reintentar o elegir otra sección.');
+ }
+ const timer=setTimeout(explain,5000);
+ function failure(e){
+   if(e.target===window||e.target.tagName==='SCRIPT'||e.target.rel==='stylesheet'){
+     failed=true;explain();
+   }
+ }
+ function check(){
+   if(!parsed||finished)return;
+   const ready=document.querySelector('#tabs a')&&document.querySelector('#intro h1')&&typeof showPage==='function';
+   if(!ready)failed=true;
+   if(!failed&&document.querySelector('link[rel=stylesheet][media=print]'))return;
+   finished=true;
+   clearTimeout(timer);
+   removeEventListener('error',failure,true);
+   styles.disconnect();
+   if(failed){explain();return}
+   document.body.classList.remove('starting');
+   document.getElementById('entry')?.remove();
+ }
+ const styles=new MutationObserver(check);
+ styles.observe(document.head,{subtree:true,attributes:true,attributeFilter:['media']});
+ addEventListener('error',failure,true);
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{parsed=true;check()},0));
+})();
+</script>
+    <title>Juegos · Mente en Juego</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" media="print" fetchpriority="high" onload="this.media='all'" href="../styles.css" />
+    <link rel="stylesheet" media="print" fetchpriority="high" onload="this.media='all'" href="../sections.css" />
+    <link rel="stylesheet" media="print" fetchpriority="high" onload="this.media='all'" href="../navigation.css" />
+    <script defer src="../layout.js"></script>
+    <script defer src="../i18n.js"></script>
+    <script defer src="../content.js"></script>
+    <script defer src="../app.js"></script>
+    <link rel="stylesheet" media="print" fetchpriority="high" onload="this.media='all'" href="../stellar.css" />
+    <script defer src="../stellar.js"></script>
+    <script defer src="../players.js"></script>
+    <script defer src="../learning.js"></script>
+    <script defer src="../arcade.js"></script>
+    <script defer src="../worlds.js"></script>
+    <script defer src="../subject-worlds-42.js"></script>
+    <script defer src="../subject-arcade-43.js"></script>
+    <script defer src="../game-center-44.js"></script>
+    <script defer src="../navigation.js"></script>
+  </head>
+  <body class="starting" data-page="juegos">
+    <section id="entry">
+    <b>Mente en Juego</b>
+    <p role="status"><span lang="es">Preparando tu aventura…</span><span lang="en">Getting your adventure ready…</span></p>
+    <noscript>Activa JavaScript para jugar. Enable JavaScript to play.</noscript>
+    <div>
+      <a href="../categorias/"><span lang="es">Aprender</span><span lang="en">Learn</span></a>
+      <a href="../juegos/"><span lang="es">Aventuras</span><span lang="en">Adventures</span></a>
+      <a href="../habitacion/"><span lang="es">Mi habitación</span><span lang="en">My room</span></a>
+      <a href="../"><span lang="es">Inicio</span><span lang="en">Home</span></a>
+      <a href="" onclick="location.reload();return false"><span lang="es">Reintentar</span><span lang="en">Retry</span></a>
+    </div>
+  </section>
+  </body>
+</html>

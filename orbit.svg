@@ -1,0 +1,21 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="planet" x2=".4" y2="1"><stop stop-color="#ffdaa0"/><stop offset="1" stop-color="#ff895d"/></linearGradient>
+<path id="s" d="M0 -13 Q2 -2 12 0 Q2 2 0 13 Q-2 2 -12 0 Q-2 -2 0 -13" fill="#fff09e"/>
+</defs>
+<circle cx="264" cy="150" r="190" fill="#b1a6ff" opacity=".14"/>
+<circle cx="264" cy="150" r="146" fill="#beb6ff" opacity=".13"/>
+<g transform="rotate(-16 253 145)">
+<ellipse cx="253" cy="155" rx="201" ry="61" fill="none" stroke="#78e2dd" stroke-width="19"/>
+<circle cx="253" cy="145" r="108" fill="url(#planet)"/>
+<path d="M177 110 Q203 67 244 68" stroke="#ffedbf" stroke-width="13" fill="none" stroke-linecap="round"/>
+<g fill="#32216a"><ellipse cx="221" cy="134" rx="8" ry="14"/><ellipse cx="286" cy="134" rx="8" ry="14"/></g>
+<path d="M240 151 Q253 170 268 151" fill="none" stroke="#32216a" stroke-linecap="round" stroke-width="6"/>
+<g fill="#ff8065"><ellipse cx="199" cy="153" rx="16" ry="9"/><ellipse cx="308" cy="153" rx="16" ry="9"/></g>
+<path d="M52 155a201 61 0 0 0 402 0" stroke="#93fff1" stroke-width="19" fill="none"/>
+</g>
+<use href="#s" x="104" y="63"/><use href="#s" x="406" y="202"/><use href="#s" x="75" y="262"/><use href="#s" x="344" y="32"/>
+<g transform="translate(116 127) rotate(-14)"><rect x="-37" y="-26" width="74" height="52" rx="15" fill="#fff"/><text text-anchor="middle" y="9" font-family="sans-serif" font-weight="bold" font-size="25" fill="#483199">2+3</text></g>
+<g transform="translate(368 242) rotate(12)"><rect x="-33" y="-25" width="66" height="50" rx="15" fill="#ffeb8d"/><text text-anchor="middle" y="10" font-family="sans-serif" font-weight="bold" font-size="27" fill="#453380">Aa</text></g>
+<circle cx="407" cy="58" r="17" fill="#ff9ebc"/><circle cx="144" cy="255" r="7" fill="#fff"/><circle cx="58" cy="169" r="5" fill="#9cf"/>
+</svg>
