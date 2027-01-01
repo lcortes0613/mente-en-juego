@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 test('a completed challenge cannot award a second star after reload', async ({page}) => {
-  await page.goto('./juegos/');
+  await page.goto('./materias/');
   const game = page.locator('[data-game="logic"]');
   await game.click();
   const question = page.locator('#question');
