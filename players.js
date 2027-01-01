@@ -831,7 +831,35 @@ function installErasure(session){
     'Each profile saves the current round, hints and mistakes for practice. This browser saves Coding City missions, blocks, map and design per player. It also remembers the last 8 music taps and 4 dance moves. These games do not record your microphone.');
   describeCreative();
   document.getElementById('language').addEventListener('change',describeCreative);
-  root.append(shopNote,creativeNote,trigger);
+  const fullBackup=document.createElement('button');
+  fullBackup.className='soft';
+  const backupLabel=()=>fullBackup.textContent=L('Descargar copia completa privada','Download complete private backup');
+  backupLabel();
+  document.getElementById('language').addEventListener('change',backupLabel);
+  fullBackup.onclick=async()=>{
+    fullBackup.disabled=true;
+    try {
+      if(!await session.save())return;
+      const capture=()=>{
+        if(!session.current())throw new Error('stale session');
+        const entries=appKeys(localStorage).sort().map(key=>[key,localStorage.getItem(key)]);
+        return {format:'mente-en-juego-backup',version:1,createdAt:new Date().toISOString(),entries};
+      };
+      const snapshot=navigator.locks?.request ? await navigator.locks.request(progressLock,capture) : capture();
+      const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot)],{type:'application/json'}));
+      const a=document.createElement('a');
+      a.href=url;
+      a.download='mente-en-juego-backup.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    } catch {moduleWarning(null,'unavailable');}
+    finally {fullBackup.disabled=false;}
+  };
+  const backupNote=document.createElement('p');
+  const describeBackup=()=>backupNote.textContent=L('La copia contiene datos privados de todos los perfiles, notas y proyectos. Guárdala en un lugar seguro; no la compartas.','The backup contains private data from all profiles, notes and projects. Keep it somewhere safe; do not share it.');
+  describeBackup();
+  document.getElementById('language').addEventListener('change',describeBackup);
+  root.append(shopNote,creativeNote,backupNote,fullBackup,trigger);
   trigger.onclick=()=>{
     const dialog=document.createElement('dialog');
     dialog.id='erase-dialog';
