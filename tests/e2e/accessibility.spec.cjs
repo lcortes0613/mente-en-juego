@@ -1,0 +1,22 @@
+const { test, expect } = require('@playwright/test');
+test('keyboard accessible focus mode and language preferences', async ({page}) => {
+  await page.goto('./');
+  const focus = page.locator('#focus');
+  const language = page.locator('#language');
+  await expect(focus).toHaveAttribute('aria-pressed','false');
+  await focus.focus();
+  await expect(focus).toBeFocused();
+  await focus.press('Enter');
+  await expect(focus).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('body')).toHaveClass(/focus-mode/);
+  await language.selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+  await expect(focus).toHaveAttribute('aria-pressed','true');
+  await page.reload();
+  await expect(language).toHaveValue('en');
+  await expect(focus).toHaveAttribute('aria-pressed','true');
+  await focus.focus();
+  await focus.press('Space');
+  await expect(focus).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('body')).not.toHaveClass(/focus-mode/);
+});
