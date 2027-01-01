@@ -808,6 +808,22 @@ function appKeys(db){
   return names;
 }
 // Read-only validation; restoration must additionally validate module schemas.
+function validateBackupModule(key,value){
+  const object=recordObject, integer=Number.isSafeInteger;
+  const schemas={
+    'mente-learning-v31':row=>object(row)&&object(row.notes)&&object(row.skills)&&
+      Object.values(row.notes).every(note=>typeof note==='string')&&
+      Object.values(row.skills).every(skill=>object(skill)&&integer(skill.right)&&integer(skill.wrong)),
+    'mente-worlds-42':row=>object(row)&&integer(row.total)&&integer(row.attempts),
+    'mente-arcade-worlds-43':row=>object(row)&&integer(row.level)&&integer(row.total),
+    'mente-game-center-44':row=>object(row)&&integer(row.unlocked)&&object(row.best),
+    'mente-coding-v41':row=>object(row)&&object(row.done)&&object(row.drafts)&&object(row.blocks)
+  };
+  if(key.startsWith('mente-creative32-'))return Array.isArray(value)&&
+    value.every(row=>object(row)&&typeof row.id==='string'&&typeof row.type==='string');
+  if(Object.prototype.hasOwnProperty.call(schemas,key))return object(value)&&Object.values(value).every(schemas[key]);
+  return true; // Other module schemas still require review before restoration.
+}
 function parseFullBackup(text){
   if(typeof text!=='string' || text.length>12*1024*1024)throw new Error('size');
   const backup=JSON.parse(text);
@@ -830,6 +846,7 @@ function parseFullBackup(text){
       });
       if(key===progressLock && !validProfileBackup(value))throw new Error('profiles');
       if(!recordObject(value)&&!Array.isArray(value))throw new Error('record');
+      if(!validateBackupModule(key,value))throw new Error('module schema');
     }
     entries.set(key,raw);
   }
