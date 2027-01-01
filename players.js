@@ -87,10 +87,7 @@ function moduleWarning(key,reason){
 }
 
 // One snapshot per tab. Compare inside the lock, not before waiting for it.
-function profileSession(storage, locks, initial, report) {
-  const key = "mente-profiles-v3";
-  let baseline, problem, store;
-  function valid(value) {
+function validProfileBackup(value) {
     if (!Array.isArray(value?.players) || !value.players.length) return false;
     const ids = new Set();
     for (const p of value.players) {
@@ -99,6 +96,7 @@ function profileSession(storage, locks, initial, report) {
         !p ||
         typeof p.id !== "string" ||
         !p.id ||
+        ["__proto__","constructor","prototype"].includes(p.id) ||
         ids.has(p.id) ||
         typeof p.name !== "string" ||
         typeof p.avatar !== "string" ||
@@ -117,6 +115,11 @@ function profileSession(storage, locks, initial, report) {
     }
     return ids.has(value.active);
   }
+
+function profileSession(storage, locks, initial, report) {
+  const key = "mente-profiles-v3";
+  let baseline, problem, store;
+  const valid=validProfileBackup;
   function stop(reason) {
     if (!problem) {
       problem = reason;
@@ -803,6 +806,35 @@ function appKeys(db){
       /^mente-profiles-v3-recovery-\d+$/.test(name))names.push(name);
   }
   return names;
+}
+// Read-only validation; restoration must additionally validate module schemas.
+function parseFullBackup(text){
+  if(typeof text!=='string' || text.length>12*1024*1024)throw new Error('size');
+  const backup=JSON.parse(text);
+  if(!recordObject(backup) || backup.format!=='mente-en-juego-backup' ||
+     backup.version!==1 || !Array.isArray(backup.entries) ||
+     backup.entries.length>2000)throw new Error('format');
+  const entries=new Map();
+  for(const pair of backup.entries){
+    if(!Array.isArray(pair)||pair.length!==2)throw new Error('entry');
+    const [key,raw]=pair;
+    if(typeof key!=='string'||typeof raw!=='string'||entries.has(key)||
+       !(localKeys.has(key)||key.startsWith('mente-creative32-')||
+         /^mente-profiles-v3-recovery-\\d+$/.test(key)))throw new Error('key');
+    if(key==='mente-language'){
+      if(!['es','en'].includes(raw))throw new Error('language');
+    } else if(!/^mente-profiles-v3-recovery-\\d+$/.test(key)){
+      const value=JSON.parse(raw,(name,v)=>{
+        if(['__proto__','constructor','prototype'].includes(name))throw new Error('unsafe key');
+        return v;
+      });
+      if(key===progressLock && !validProfileBackup(value))throw new Error('profiles');
+      if(!recordObject(value)&&!Array.isArray(value))throw new Error('record');
+    }
+    entries.set(key,raw);
+  }
+  if(!entries.has(progressLock))throw new Error('missing profiles');
+  return entries;
 }
 function eraseLocalData(db){
   const names=appKeys(db);
